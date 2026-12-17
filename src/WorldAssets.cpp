@@ -198,9 +198,7 @@ Bytes TaxiDriver(ByteView data)
     constexpr std::size_t points = 0xC58C4, afterPoints = 0xC5C18;
     constexpr std::size_t pathName = 0xC5C2F, pathTransform = 0xC5C68;
     constexpr std::size_t spawnRoute = 0xC6041, vehicle = 0xC61E2, transform = 0xC625F;
-    constexpr std::string_view route = "aipath_taxicab";
     constexpr std::string_view original = "vehicles\\lave\\lave.v025_sportcar.ee";
-    constexpr std::string_view taxi = "vehicles\\lave\\lave.v005_tuktuk_taxi.ee";
     jc2::Require(jc2::U32(data, pathStart + 5) == 0x087EC57B &&
         jc2::U32(data, spawnStart + 5) == 0xF139BA85 &&
         jc2::U32(data, spawnEnd + 5) == 0xF139BA85 &&
@@ -223,30 +221,42 @@ Bytes TaxiDriver(ByteView data)
         149.0f, 0.0f, 5.6f, 0.5f,
     };
     Bytes result(data.begin(), data.begin() + spawnEnd);
-    jc2::Append(result, data.subspan(pathStart, points - pathStart));
-    jc2::Append32(result, static_cast<std::uint32_t>(pathPoints.size()));
-    writeFloats(result, pathPoints);
-    jc2::Append(result, data.subspan(afterPoints, pathName - afterPoints));
-    AppendText(result, route);
-    jc2::Append(result, data.subspan(pathName + 16, pathTransform + 36 - pathName - 16));
-    writeFloats(result, std::array{x, y, z});
-    jc2::Append(result, data.subspan(pathTransform + 48, 0xC5CDC - pathTransform - 48));
-    jc2::Append32(result, 0x3D26EE69);
-    jc2::Append(result, data.subspan(0xC5CE0, 0xC5CEE - 0xC5CE0));
-    AppendText(result, "TaxiRoadPath");
-    jc2::Append(result, data.subspan(0xC5CFC, spawnStart - 0xC5CFC));
+    struct Fixture {
+        std::string_view route, label, vehicle;
+        std::uint32_t id;
+        float forward, lateral;
+    };
+    constexpr std::array fixtures{
+        Fixture{"aipath_taxicab", "TaxiRoadPath", "vehicles\\lave\\lave.v005_tuktuk_taxi.ee", 0x3D26EE69, 0, 0},
+        Fixture{"aipath_taxisak", "SedanCabPath", "vehicles\\lave\\lave.v002_sedan_taxi.ee", 0x3D26EE6B, 96, 3.6f},
+    };
+    for (const auto& fixture : fixtures)
+    {
+        jc2::Append(result, data.subspan(pathStart, points - pathStart));
+        jc2::Append32(result, static_cast<std::uint32_t>(pathPoints.size()));
+        writeFloats(result, pathPoints);
+        jc2::Append(result, data.subspan(afterPoints, pathName - afterPoints));
+        AppendText(result, fixture.route);
+        jc2::Append(result, data.subspan(pathName + 16, pathTransform + 36 - pathName - 16));
+        writeFloats(result, std::array{x, y, z});
+        jc2::Append(result, data.subspan(pathTransform + 48, 0xC5CDC - pathTransform - 48));
+        jc2::Append32(result, fixture.id);
+        jc2::Append(result, data.subspan(0xC5CE0, 0xC5CEE - 0xC5CE0));
+        AppendText(result, fixture.label);
+        jc2::Append(result, data.subspan(0xC5CFC, spawnStart - 0xC5CFC));
 
-    jc2::Append(result, data.subspan(spawnStart, spawnRoute - spawnStart));
-    AppendText(result, route);
-    jc2::Append(result, data.subspan(spawnRoute + 16, vehicle - spawnRoute - 16));
-    AppendText(result, taxi);
-    const auto afterVehicle = vehicle + 2 + original.size();
-    jc2::Append(result, data.subspan(afterVehicle, transform - afterVehicle));
-    writeFloats(result, std::array{0.038f, 0.0f, -0.99928f, 0.0f, 1.0f, 0.0f,
-        0.99928f, 0.0f, 0.038f, x, y + 0.2f, z});
-    jc2::Append(result, data.subspan(transform + 48, 0xC62E0 - transform - 48));
-    jc2::Append32(result, 0x3D26EE6A);
-    jc2::Append(result, data.subspan(0xC62E4, spawnEnd - 0xC62E4));
+        jc2::Append(result, data.subspan(spawnStart, spawnRoute - spawnStart));
+        AppendText(result, fixture.route);
+        jc2::Append(result, data.subspan(spawnRoute + 16, vehicle - spawnRoute - 16));
+        AppendText(result, fixture.vehicle);
+        const auto afterVehicle = vehicle + 2 + original.size();
+        jc2::Append(result, data.subspan(afterVehicle, transform - afterVehicle));
+        writeFloats(result, std::array{0.038f, 0.0f, -0.99928f, 0.0f, 1.0f, 0.0f,
+            0.99928f, 0.0f, 0.038f, x + fixture.forward, y + 0.2f, z + fixture.lateral});
+        jc2::Append(result, data.subspan(transform + 48, 0xC62E0 - transform - 48));
+        jc2::Append32(result, fixture.id + 1);
+        jc2::Append(result, data.subspan(0xC62E4, spawnEnd - 0xC62E4));
+    }
     jc2::Append(result, data.subspan(spawnEnd));
     return result;
 }
