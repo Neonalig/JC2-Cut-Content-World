@@ -9,7 +9,7 @@ Requires Just Cause 2 Steam 1.0.0.2 and an ASI loader that calls InitializeASI.
 **Demonica Roadhog** puts Demonica in one of the existing cars circling Bandar Selekeh near **9170, 11410**. Follow the cars through a lap and check that she follows the circuit with the other drivers. If the cars get stuck or Demonica does not appear, leave and return to reload the area.
 
 
-**Race Intro** requires Asset Composition 0.7.24 or later. Approach Bandar Selekeh at ground level and press Ctrl+F8 after the prompt. Demonica introduces the Kejahatan Motor Club in the active voice language. Press again after the clip ends to replay it. Check that playback is unavailable outside the circuit and waits for other mission dialogue to finish before you retry. IntroKey accepts 1 through 12 for the function key.
+**Race Intro** requires Asset Composition 0.7.24 or later. Demonica introduces the Motor Club once per session on your first visit on foot to the Bandar Selekeh track in free roam without active heat. Caution is fine.
 
 **Challenge 32** adds a start flag near **23995, 13474** in the mountains. The retail mission registry links the race to **Rocket Science** at Gunung Gila Pangkat Facility. Complete that stronghold if the flag stays locked. Check the flag, mission start, first gate, restart and completion. The challenge uses the original title, 19 checkpoints and reward settings. The option skips installation when a loose world, map icon or Challenge 32 start override is present.
 
@@ -25,7 +25,7 @@ For a manual install, copy the ASI and INI to the game root and copy the selecte
 
 ## Motor Club Time Trial
 
-Motor Club Time Trial is preselected under Race Dialogue (DemonicaIntro=2). Press Ctrl+F8 on foot at the circuit to hear the introduction. Requires Asset Composition 0.7.24 or later. Drive onto the Bandar Selekeh circuit near X9159 Y11700 in free roam. Press Ctrl+F8 to start or cancel. Follow the circuit in either direction and return to your starting section. Leaving the road for 3.5 seconds, skipping sections or changing cars ends the run.
+Motor Club Time Trial is preselected under Race Dialogue (DemonicaIntro=2). IntroKey selects the trial function key (1-12). Requires Asset Composition 0.7.24 or later. Drive onto the Bandar Selekeh circuit near X9159 Y11700 in free roam. Press Ctrl+F8 to start or cancel. Follow the circuit in either direction and return to your starting section. Leaving the road for 3.5 seconds, skipping sections or changing cars ends the run.
 
 The time trial uses the original AI path and Demonica's localized race recordings. The new time limits start at 180 seconds and fall by 15 seconds per win to 120 seconds. Progress lasts for the current session. The trial awards no money or campaign progress.
 

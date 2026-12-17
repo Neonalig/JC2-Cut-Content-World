@@ -9,7 +9,7 @@ Challenge 32 adds a start flag and map icon at the original mission restart posi
 
 3D Seagulls renders nearby ambient seagulls with the original rigid body and wing assets. The stock flock controller supplies position, direction and flap phase.
 
-Demonica Intro plays the stock race introduction from the installed dialogue bank at Bandar Selekeh. Asset Composition routes the clip through the mission dialogue mix.
+Demonica introduces the Motor Club once per session on your first visit on foot to the Bandar Selekeh track in free roam without active heat. Caution is fine. Asset Composition routes the clip through the mission dialogue mix.
 
 Colonel Merdeka restores the English name preserved in Colonel Lee's biography. The option changes three text fields for the same colonel.
 

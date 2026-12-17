@@ -50,23 +50,25 @@ struct Fmod {
     Route route = Routine<Route>(L"fmodex.dll", "FMOD_Channel_SetChannelGroup");
 };
 
-bool AtCircuit(float radius)
+bool OnFootAtCircuit()
 {
     __try {
         const auto* manager = *reinterpret_cast<const BYTE* const*>(image + 0xD8FB24);
         const auto* player = manager ? *reinterpret_cast<const BYTE* const*>(manager + 0x3570) : nullptr;
         const auto* actor = player ? *reinterpret_cast<const BYTE* const*>(player + 0x48) : nullptr;
-        const auto* world = *reinterpret_cast<const BYTE* const*>(image + 0xD919F4);
-        const auto* camera = world ? *reinterpret_cast<const BYTE* const*>(world + 0x10) : nullptr;
+        const auto* mission = *reinterpret_cast<const BYTE* const*>(image + 0xD919FC);
+        const auto* heat = *reinterpret_cast<const BYTE* const*>(image + 0xD91710);
         if (!actor || *reinterpret_cast<const BYTE* const*>(actor) != image + 0xAB881C ||
-            !actor[0x728] || !(*reinterpret_cast<const float*>(actor + 0xE8) > 0.0f) || !camera)
+            !actor[0x728] || !(*reinterpret_cast<const float*>(actor + 0xE8) > 0.0f) ||
+            !mission || *reinterpret_cast<const BYTE* const*>(mission + 0xD8) || !heat)
             return false;
-
-        // The extraction camera uses world coordinates. The PDA adds 16384 on X and Z.
-        const auto* position = reinterpret_cast<const float*>(camera + 0x54);
-        const auto x = position[0] - (9170.0f - 16384.0f);
-        const auto z = position[2] - (11410.0f - 16384.0f);
-        return position[1] > 175.0f && position[1] < 275.0f && x * x + z * z <= radius * radius;
+        enum class Phase : DWORD { None, Undetected, Search, Combat };
+        const auto phase = *reinterpret_cast<const Phase*>(heat + 0x84);
+        if (phase == Phase::Combat || (phase == Phase::Search && *reinterpret_cast<const float*>(heat + 0x30) > 0))
+            return false;
+        using Vehicle = const BYTE*(__thiscall*)(const BYTE*);
+        return !reinterpret_cast<Vehicle>(image + 0x2962E0)(actor) &&
+            world::NearestGate(course, *reinterpret_cast<const world::Point*>(actor + 0x18C)) >= 0;
     } __except (GetExceptionCode() == EXCEPTION_ACCESS_VIOLATION ||
                 GetExceptionCode() == EXCEPTION_IN_PAGE_ERROR ? EXCEPTION_EXECUTE_HANDLER : EXCEPTION_CONTINUE_SEARCH) {
         return false;
@@ -254,46 +256,21 @@ void TrialTick(bool pressed)
 
 bool __cdecl Watch(const MSG* message)
 {
-    if (trial) {
-        if (!jc2::ReadGameplayState(image).Active()) {
-            lastTick = GetTickCount64();
-            return true;
-        }
-        if (!message) {
-            TrialTick(false);
-            return true;
-        }
-        if (message->message != WM_KEYDOWN || message->wParam != hotkey ||
-            (message->lParam & (1L << 30)) || !(GetKeyState(VK_CONTROL) & 0x8000))
-            return true;
-        world::Point position{};
-        if (raceCar || CircuitCar(position)) {
-            TrialTick(true);
-            return true;
-        }
-    }
-    if (!message) {
-        if (jc2::ReadGameplayState(image).Active()) {
-            const bool inside = AtCircuit(atCircuit ? 500.0f : 400.0f);
-            if (inside && !atCircuit)
-                jc2::ShowToast(("Race Intro  Ctrl+F" + std::to_string(hotkey - VK_F1 + 1)).c_str());
-            atCircuit = inside;
-        }
+    static bool introduced{};
+    static ULONGLONG retryAt{};
+    if (message && (!trial || message->message != WM_KEYDOWN || message->wParam != hotkey ||
+        (message->lParam & (1L << 30)) || !(GetKeyState(VK_CONTROL) & 0x8000)))
+        return true;
+    if (!jc2::ReadGameplayState(image).Active()) {
+        lastTick = GetTickCount64();
         return true;
     }
-    constexpr LPARAM previousKeyState = 1L << 30;
-    if (message->message == WM_KEYDOWN && message->wParam == hotkey && !(message->lParam & previousKeyState) &&
-        (GetKeyState(VK_CONTROL) & 0x8000) && jc2::ReadGameplayState(image).Active() && AtCircuit(500.0f)) {
-        switch (Play()) {
-        case Result::Played:
-            break;
-        case Result::Busy:
-            jc2::ShowToast("Dialogue Playing");
-            break;
-        case Result::Failed:
-            jc2::ShowToast("Race Intro Unavailable", false);
-            break;
-        }
+    if (trial)
+        TrialTick(message != nullptr);
+    if (!message && !introduced && !raceCar && GetTickCount64() >= retryAt && OnFootAtCircuit()) {
+        const auto result = Play();
+        introduced = result == Result::Played;
+        retryAt = GetTickCount64() + (result == Result::Failed ? 10000 : 500);
     }
     return true;
 }
@@ -313,14 +290,12 @@ void world::ScheduleDemonicaIntro(const std::filesystem::path& game, const std::
     }
     if (log)
         logPath = game / L"JC2CutContentWorld.log";
-    if (mode == 2) {
-        try {
-            course = ReadCircuit(game / L"archives_win32");
-            trial = true;
-        } catch (const std::exception& error) {
-            log << "Motor Club time trial skipped. " << error.what() << '\n';
-            return;
-        }
+    try {
+        course = ReadCircuit(game / L"archives_win32");
+        trial = mode == 2;
+    } catch (const std::exception& error) {
+        log << "Motor Club skipped. " << error.what() << '\n';
+        return;
     }
     banks = game / L"sound" / L"fmod";
     const auto number = GetPrivateProfileIntW(L"World", L"IntroKey", 8, ini.c_str());

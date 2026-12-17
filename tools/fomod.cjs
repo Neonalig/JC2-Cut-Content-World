@@ -8,7 +8,7 @@ const info = {
   author,
   category: 'Gameplay',
   description: 'Restore 3D seagulls, Challenge 32, the airport crew, Demonica Roadhog and Colonel Ken Merdeka.',
-  version: '0.7.1-preview',
+  version: '0.7.2-preview',
 };
 
 const cover = 'fomod\\cover.png';
@@ -25,6 +25,8 @@ const variants = [
 ];
 
 function option(name, description, type, flag = '') {
+  if (['Original Civilians', 'Original Racers', 'No Race Intro', 'Retail Challenges', 'Retail Seagulls', 'Colonel Relutzu'].includes(name))
+    name += ' (vanilla)';
   return '<plugin name="' + escapeXml(name) + '"><description>' + escapeXml(description) + '</description>' +
     '<image path="' + cover + '"/>' + flag + '<typeDescriptor><type name="' + type + '"/></typeDescriptor></plugin>';
 }
@@ -36,8 +38,8 @@ function page(name, group, choices) {
 }
 
 const raceOptions = [
-  'Race Intro - Play the original introduction with Ctrl+F8 at Bandar Selekeh.',
-  'Motor Club Time Trial - Press Ctrl+F8 at the circuit for the intro on foot or a timed lap while driving.',
+  'Race Intro - Play once per session on foot at Bandar Selekeh in free roam without active heat. Caution is fine.',
+  'Motor Club Time Trial - Include Race Intro and press Ctrl+F8 while driving to start a timed lap.',
   'No Race Intro - Keep the circuit silent.',
   'Both audio options require Asset Composition 0.7.24 or later.',
 ].join('\n');
