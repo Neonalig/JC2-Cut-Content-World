@@ -3,6 +3,7 @@
 
 #include <Windows.h>
 
+#include <algorithm>
 #include <array>
 #include <fstream>
 #include <mutex>
@@ -106,6 +107,64 @@ void Prepare(const fs::path& game, const Feature& feature, std::ostream& log)
     }
 }
 
+void PrepareChallenge32(const fs::path& game, bool enabled, std::ostream& log)
+{
+    const auto dropzone = game / L"dropzone";
+    const auto generated = dropzone / generatedFolder;
+    std::array<fs::path, world::challengeFiles.size()> targets, staging;
+    for (std::size_t index = 0; index < targets.size(); ++index) {
+        const auto name = world::challengeFiles[index];
+        targets[index] = generated / name;
+        staging[index] = game / (L"JC2CutContentWorld-" + std::wstring(name) + L"-" +
+            std::to_wstring(GetCurrentProcessId()) + L".tmp");
+    }
+    try {
+        CheckPath(dropzone);
+        CheckPath(generated);
+        for (const auto& target : targets)
+            CheckPath(target);
+        if (!enabled) {
+            for (const auto& target : targets)
+                RemoveGenerated(target);
+            return;
+        }
+        if (fs::is_directory(dropzone)) {
+            for (auto it = fs::recursive_directory_iterator(dropzone); it != fs::recursive_directory_iterator(); ++it) {
+                if (it.depth() == 0 && Match(it->path(), generatedFolder)) {
+                    it.disable_recursion_pending();
+                    continue;
+                }
+                if (it->is_regular_file() && std::ranges::any_of(world::challengeFiles,
+                    [&](std::wstring_view name) { return Match(it->path(), name); }))
+                    throw std::runtime_error("An existing challenge, world or map icon override takes priority");
+            }
+        }
+        const auto assets = world::ComposeChallenge32(game / L"archives_win32");
+        fs::create_directories(generated);
+        for (std::size_t index = 0; index < staging.size(); ++index) {
+            CheckPath(staging[index]);
+            world::WriteFile(staging[index], assets[index]);
+        }
+        for (std::size_t index = 0; index < targets.size(); ++index) {
+            if (!MoveFileExW(staging[index].c_str(), targets[index].c_str(), MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH))
+                throw std::runtime_error("Could not publish the Challenge 32 assets");
+        }
+        log << "Challenge 32 published from the installed game.\n";
+    } catch (const std::exception& error) {
+        try {
+            CheckPath(dropzone);
+            CheckPath(generated);
+            for (const auto& target : targets)
+                RemoveGenerated(target);
+            for (const auto& source : staging)
+                RemoveGenerated(source);
+        } catch (const std::exception& cleanup) {
+            log << cleanup.what() << '\n';
+        }
+        log << "Challenge 32 skipped. " << error.what() << '\n';
+    }
+}
+
 void Load(const fs::path& game)
 {
     const auto ini = game / L"JC2CutContentWorld.ini";
@@ -127,6 +186,7 @@ void Load(const fs::path& game)
                                 : +[](const fs::path& archives) { return world::ComposeTaxiTest(archives, false); };
     }
     Prepare(game, circuit, log);
+    PrepareChallenge32(game, GetPrivateProfileIntW(L"World", L"Challenge32", 0, ini.c_str()) != 0, log);
     world::ScheduleDemonicaIntro(game, ini, log);
 }
 

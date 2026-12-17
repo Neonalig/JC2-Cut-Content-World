@@ -109,6 +109,58 @@ def verify_colonel(archives, output):
     print("Colonel Merdeka verified with three English name changes and all other fields preserved.")
 
 
+def verify_added_record(before, after, count, node, size):
+    length = unpack_from("<H", before, count)[0]
+    require(unpack_from("<H", after, count)[0] == length + 1, "Challenge 32 registry count did not increase")
+    require(after.count(node) == 1, "Challenge 32 registry record should appear once")
+    start = after.index(node)
+    original = after[:count] + pack("<H", length) + after[count + 2:start] + after[start + size:]
+    require(original == before, "Challenge 32 changed an existing registry record")
+    return after[start:start + size]
+
+
+def verify_challenge(archives, output):
+    employer = SARC_MEMBERS(read_stock(archives, "pc1", 0x91411D16))
+    location = SARC_MEMBERS((output / "cch32emp.nlz").read_bytes())
+    before = employer.pop("cch31emp.nl.blo")
+    after = location.pop("cch32emp.nl.blo")
+    require(employer == location, "Challenge 32 changed an existing employer asset")
+    require((output / "cch32emp.flz").read_bytes() == read_stock(archives, "pc1", 0xD75BB4FD),
+            "Challenge 32 changed its stock far assets")
+    require(after.count(b"cch32") == 7 and b"msy.cch32Emp.complete" in after and b"cch31" not in after,
+            "Challenge 32 employer events are not isolated")
+    expected = bytearray(before.replace(b"cch31", b"cch32").replace(
+        b"7B408036-B24C-462E-AF4D-083E854DE96B", b"1CB890FB-770C-4BB0-A4E3-00ADE0046B12"))
+    for position in (0x114, 0x27A, 0x413, 0x5DD, 0x7C8, 0xA54, 0xBE3, 0xD2A, 0x1222):
+        expected[position:position + 4] = pack("<I", 0x5D8DDFF2)
+    course = SARC_MEMBERS(read_stock(archives, "pc2", 0x4A5B7DC3))["cch32.bl.bl"]
+    origin = unpack_from("<3f", course, 0x4177 + 36)
+    flag = unpack_from("<3f", before, 0x12C3 + 36)
+    for matrix in (0x206, 0x3BA, 0x569, 0x881, 0x960, 0xB6F, 0xE26, 0x1149, 0x12C3):
+        at = matrix + 36
+        placed = unpack_from("<3f", after, at)
+        original_pos = unpack_from("<3f", before, at)
+        require(all(abs(found - (new + prev - ref)) < 0.002 for found, new, prev, ref in
+                    zip(placed, origin, original_pos, flag, strict=True)),
+                "Challenge 32 flag is outside the original restart position")
+        expected[at:at + 12] = after[at:at + 12]
+    require(expected == after, "Challenge 32 changed untargeted employer behavior")
+
+    world = read_stock(archives, "pc0", 0xEED7F12F)
+    icons = read_stock(archives, "pc0", 0xE523EC44)
+    region_key = pack("<IBHH", 0xC684A5E5, 1, 5, 3)
+    icon_key = pack("<IBHH", 0x34C72AE3, 1, 5, 15)
+    region = verify_added_record(world, (output / "world.bin").read_bytes(), 3,
+                                 region_key + bytes.fromhex("94f15e2b05"), 81)
+    icon = verify_added_record(icons, (output / "icons_global.bin").read_bytes(), 12,
+                               icon_key + bytes.fromhex("41c5df0105"), 150)
+    require(b"employers\\challengeemp\\cch32emp" in region and b"cch32Emp" in icon,
+            "Challenge 32 registration uses the wrong location or map icon")
+    require(unpack_from("<3f", icon, 14) == unpack_from("<3f", after, 0x881 + 36),
+            "Challenge 32 map icon and world flag have different positions")
+    print("Challenge 32 verified with one employer, one world region and one map icon.")
+
+
 def verify_registry(original, patched):
     signature = b"\x87\x76\x1f\xee\x01\x04\x00"
     start = patched.index(signature) + len(signature)
@@ -149,12 +201,14 @@ if __name__ == "__main__":
     parser.add_argument("taxi", type=Path)
     parser.add_argument("racer_taxi", type=Path)
     parser.add_argument("colonel", type=Path)
+    parser.add_argument("challenge", type=Path)
     args = parser.parse_args()
     verify_cell(args.archives, args.airport)
     verify_racer(args.archives, args.demonica)
     verify_taxi(SARC_MEMBERS(read_stock(args.archives, "pc2", 0x982B2FB9)), args.taxi)
     verify_taxi(SARC_MEMBERS(args.demonica.read_bytes()), args.racer_taxi)
     verify_colonel(args.archives, args.colonel)
+    verify_challenge(args.archives, args.challenge)
     verify_registry(read_stock(args.archives, "pc0", 0x79244688),
                     (args.stage / "fomod/Options/Vanilla/spawnsettings.bin").read_bytes())
     verify_registry(args.enhanced.read_bytes(),

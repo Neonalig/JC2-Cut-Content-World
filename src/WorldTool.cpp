@@ -5,7 +5,7 @@
 int wmain(int argc, const wchar_t* const* argv)
 {
     if (argc != 4) {
-        std::cerr << "Use WorldTool <stock-registry|patch-registry|airport|demonica|taxi|demonica-taxi|colonel> <input> <output>.\n";
+        std::cerr << "Use WorldTool <stock-registry|patch-registry|airport|demonica|taxi|demonica-taxi|colonel|challenge32> <input> <output>.\n";
         return 2;
     }
     const std::wstring_view command = argv[1];
@@ -24,6 +24,12 @@ int wmain(int argc, const wchar_t* const* argv)
             world::WriteFile(output, world::ComposeTaxiTest(input, command == L"demonica-taxi"));
         else if (command == L"colonel")
             world::WriteFile(output, world::ComposeColonel(input));
+        else if (command == L"challenge32") {
+            const auto assets = world::ComposeChallenge32(input);
+            std::filesystem::create_directories(output);
+            for (std::size_t index = 0; index < assets.size(); ++index)
+                world::WriteFile(output / world::challengeFiles[index], assets[index]);
+        }
         else {
             std::cerr << "Unrecognized WorldTool command.\n";
             return 2;

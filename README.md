@@ -6,6 +6,8 @@ Demonica Racer assigns Demonica Roadhog to one Titus ZJ in the stock Bandar Sele
 
 Taxi Test puts an occupied Tuk-Tuk taxi in the first Bandar Selekeh racing slot. The test cab follows the stock route.
 
+Challenge 32 adds a start flag and map icon at the original mission restart position. The race uses the shipped challenge script, vehicle, checkpoint route and mission registry entry.
+
 Demonica Intro plays the stock race introduction from the installed dialogue bank at Bandar Selekeh. Asset Composition routes the clip through the mission dialogue mix.
 
 Colonel Merdeka restores the English name preserved in Colonel Lee's biography. The option changes three text fields for the same colonel.

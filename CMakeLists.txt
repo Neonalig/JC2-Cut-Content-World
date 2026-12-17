@@ -1,12 +1,12 @@
 cmake_minimum_required(VERSION 3.21)
-project(JC2CutContentWorld VERSION 0.4.0 LANGUAGES CXX)
+project(JC2CutContentWorld VERSION 0.5.0 LANGUAGES CXX)
 
 if(NOT MSVC OR NOT CMAKE_SIZEOF_VOID_P EQUAL 4)
     message(FATAL_ERROR "Build with MSVC for Win32.")
 endif()
 
 find_package(ZLIB REQUIRED)
-add_library(WorldAssets STATIC src/WorldAssets.cpp "../Asset Composition/src/Containers.cpp")
+add_library(WorldAssets STATIC src/WorldAssets.cpp src/Challenge32.cpp "../Asset Composition/src/Containers.cpp")
 target_include_directories(WorldAssets PUBLIC src PRIVATE "../Asset Composition/src")
 target_link_libraries(WorldAssets PRIVATE ZLIB::ZLIB)
 target_compile_features(WorldAssets PUBLIC cxx_std_20)

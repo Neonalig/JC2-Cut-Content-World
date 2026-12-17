@@ -1,4 +1,5 @@
 #include "WorldAssets.h"
+#include "Challenge32.h"
 #include "Formats.h"
 
 #include <algorithm>
@@ -341,6 +342,25 @@ Bytes ComposeColonel(const std::filesystem::path& archives)
         text.replace(match, oldName.size(), name);
     }
     return {text.begin(), text.end()};
+}
+
+std::array<Bytes, challengeFiles.size()> ComposeChallenge32(const std::filesystem::path& archives)
+{
+    const auto race = StockAsset(archives, L"pc2.tab", 0x4A5B7DC3);
+    const auto missions = StockAsset(archives, L"pc0.tab", 0x868FB80F);
+    constexpr std::size_t record = 4860;
+    constexpr std::array<std::uint8_t, 6> raceId{'c', 'c', 'h', '3', '2', 0};
+    jc2::Require(std::ranges::equal(jc2::Slice(missions, record, raceId.size()), raceId) &&
+        jc2::U32(missions, record + 52) == 300000 && !race.empty(),
+        "Missing the Steam Challenge 32 mission");
+
+    const auto world = StockAsset(archives, L"pc0.tab", 0xEED7F12F);
+    const auto icons = StockAsset(archives, L"pc0.tab", 0xE523EC44);
+    const auto nearBundle = StockAsset(archives, L"pc1.tab", 0x91411D16);
+    std::array<Bytes, challengeFiles.size()> assets;
+    assets[0] = ComposeChallenge32Employer(nearBundle, world, icons, assets[3], assets[2]);
+    assets[1] = StockAsset(archives, L"pc1.tab", 0xD75BB4FD);
+    return assets;
 }
 
 }
