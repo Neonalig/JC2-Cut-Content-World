@@ -259,12 +259,18 @@ bool __cdecl Watch(const MSG* message)
             lastTick = GetTickCount64();
             return true;
         }
-        if (!message)
+        if (!message) {
             TrialTick(false);
-        else if (message->message == WM_KEYDOWN && message->wParam == hotkey &&
-            !(message->lParam & (1L << 30)) && (GetKeyState(VK_CONTROL) & 0x8000))
+            return true;
+        }
+        if (message->message != WM_KEYDOWN || message->wParam != hotkey ||
+            (message->lParam & (1L << 30)) || !(GetKeyState(VK_CONTROL) & 0x8000))
+            return true;
+        world::Point position{};
+        if (raceCar || CircuitCar(position)) {
             TrialTick(true);
-        return true;
+            return true;
+        }
     }
     if (!message) {
         if (jc2::ReadGameplayState(image).Active()) {

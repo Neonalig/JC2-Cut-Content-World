@@ -8,7 +8,7 @@ const info = {
   author,
   category: 'Gameplay',
   description: 'Restore 3D seagulls, Challenge 32, the airport crew, Demonica Roadhog and Colonel Ken Merdeka.',
-  version: '0.7.0-preview',
+  version: '0.7.1-preview',
 };
 
 const cover = 'fomod\\cover.png';
@@ -37,7 +37,7 @@ function page(name, group, choices) {
 
 const raceOptions = [
   'Race Intro - Play the original introduction with Ctrl+F8 at Bandar Selekeh.',
-  'Motor Club Time Trial - Drive on the circuit and press Ctrl+F8 to race the clock with Demonica.',
+  'Motor Club Time Trial - Press Ctrl+F8 at the circuit for the intro on foot or a timed lap while driving.',
   'No Race Intro - Keep the circuit silent.',
   'Both audio options require Asset Composition 0.7.24 or later.',
 ].join('\n');
@@ -52,23 +52,23 @@ const steps = page('World', 'Airport Crew', variants.map(([name, , type], index)
     option('Original Racers', 'Keep the current drivers at Bandar Selekeh.', 'Optional', flag('Racer', 0)),
   ]) +
   page('Race Dialogue', 'Demonica Intro', [
-    option('Race Intro (recommended)', raceOptions, 'Recommended', flag('Intro', 1)),
-    option('Motor Club Time Trial', raceOptions, 'Optional', flag('Intro', 2)),
+    option('Race Intro', raceOptions, 'Optional', flag('Intro', 1)),
+    option('Motor Club Time Trial (recommended)', raceOptions, 'Recommended', flag('Intro', 2)),
     option('No Race Intro', raceOptions, 'Optional', flag('Intro', 0)),
   ]) +
   page('Challenges', 'Challenge 32', [
-    option('Retail Challenges (recommended)', 'Keep the original challenge list.', 'Recommended', flag('Challenge', 0)),
-    option('Challenge 32', 'Add a start flag for the cut 19-checkpoint mountain race.', 'Optional', flag('Challenge', 1)),
+    option('Retail Challenges', 'Keep the original challenge list.', 'Optional', flag('Challenge', 0)),
+    option('Challenge 32 (recommended)', 'Add a start flag for the cut 19-checkpoint mountain race.', 'Recommended', flag('Challenge', 1)),
   ]) +
   page('Wildlife', 'Seagull Models', [
-    option('Retail Seagulls (recommended)', 'Use the current seagull renderer.', 'Recommended', flag('Seagulls', 0)),
-    option('3D Seagulls', 'Render nearby coastal seagulls with their stock body and wing meshes. Requires Asset Composition.',
-      'Optional', flag('Seagulls', 1)),
+    option('Retail Seagulls', 'Use the current seagull renderer.', 'Optional', flag('Seagulls', 0)),
+    option('3D Seagulls (recommended)', 'Render nearby coastal seagulls with their stock body and wing meshes. Requires Asset Composition.',
+      'Recommended', flag('Seagulls', 1)),
   ]) +
   page('Colonels', 'Colonel Merdeka', [
-    option('Colonel Relutzu (recommended)', 'Use the original retail name.', 'Recommended', flag('Colonel', 0)),
-    option('Colonel Ken Merdeka', 'Use the early name in the English PDA and assassination notification.',
-      'Optional', flag('Colonel', 1)),
+    option('Colonel Relutzu', 'Use the original retail name.', 'Optional', flag('Colonel', 0)),
+    option('Colonel Ken Merdeka (recommended)', 'Use the early name in the English PDA and assassination notification.',
+      'Recommended', flag('Colonel', 1)),
   ]) +
   page('Diagnostics', 'Diagnostic Logging', [
     option('Enabled', 'Logging is enabled in this preview.', 'Required'),
@@ -77,7 +77,7 @@ const steps = page('World', 'Airport Crew', variants.map(([name, , type], index)
 fs.copyFileSync(path.join(repo, 'artwork', 'cover.png'), path.join(stage, 'fomod', 'cover.png'));
 function profile(files, crew, racer, intro, challenge, seagulls, colonel) {
   const selections = [crew, racer, intro, challenge, seagulls, colonel].join('-');
-  const source = selections === '0-1-1-0-0-0' ? ini : 'fomod\\Options\\World-' + selections + '.ini';
+  const source = selections === '0-1-2-1-1-1' ? ini : 'fomod\\Options\\World-' + selections + '.ini';
   if (source !== ini) {
     fs.writeFileSync(path.join(stage, source.replaceAll('\\', path.sep)), '[World]\nAirportCrew=' +
       Number(crew !== 2) + '\nDemonicaRacer=' + racer + '\nDemonicaIntro=' + intro +

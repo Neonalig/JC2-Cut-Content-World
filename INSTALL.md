@@ -25,7 +25,7 @@ For a manual install, copy the ASI and INI to the game root and copy the selecte
 
 ## Motor Club Time Trial
 
-Select Motor Club Time Trial under Race Dialogue or set DemonicaIntro=2. Requires Asset Composition 0.7.24 or later. Drive onto the Bandar Selekeh circuit near X9159 Y11700 in free roam. Press Ctrl+F8 to start or cancel. Follow the circuit in either direction and return to your starting section. Leaving the road for 3.5 seconds, skipping sections or changing cars ends the run.
+Motor Club Time Trial is preselected under Race Dialogue (DemonicaIntro=2). Press Ctrl+F8 on foot at the circuit to hear the introduction. Requires Asset Composition 0.7.24 or later. Drive onto the Bandar Selekeh circuit near X9159 Y11700 in free roam. Press Ctrl+F8 to start or cancel. Follow the circuit in either direction and return to your starting section. Leaving the road for 3.5 seconds, skipping sections or changing cars ends the run.
 
 The time trial uses the original AI path and Demonica's localized race recordings. The new time limits start at 180 seconds and fall by 15 seconds per win to 120 seconds. Progress lasts for the current session. The trial awards no money or campaign progress.
 
