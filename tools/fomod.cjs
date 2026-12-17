@@ -8,7 +8,7 @@ const info = {
   author,
   category: 'Gameplay',
   description: 'Restore 3D seagulls, Challenge 32, the airport crew, Demonica Roadhog and Colonel Ken Merdeka.',
-  version: '0.6.0-preview',
+  version: '0.6.1-preview',
 };
 
 const cover = 'fomod\\cover.png';
@@ -47,7 +47,7 @@ const steps = page('World', 'Airport Crew', variants.map(([name, , type], index)
   ]) +
   page('Taxi Playtest', 'Taxi Test', [
     option('Original Traffic (recommended)', 'Keep the retail cars at Bandar Selekeh.', 'Recommended', flag('Taxi', 0)),
-    option('Test Rickshaw', 'Put a driven Tuk-Tuk taxi on the Bandar Selekeh circuit for passenger-seat testing.',
+    option('Test Rickshaw', 'Put a driven Tuk-Tuk taxi on the east access road at Bandar Selekeh.',
       'Optional', flag('Taxi', 1)),
   ]) +
   page('Race Dialogue', 'Demonica Intro', [

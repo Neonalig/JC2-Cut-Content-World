@@ -74,21 +74,36 @@ def verify_racer(archives, output):
 
 
 def verify_taxi(baseline, output):
-    previous = b"vehicles\\lave\\lave.v025_sportcar.ee"
     taxi = b"vehicles\\lave\\lave.v005_tuktuk_taxi.ee"
-    offset = 0xC61E2
+    route = b"aipath_taxicab"
+    path_start, spawn_start, spawn_end = 0xC5857, 0xC5D20, 0xC633D
     name = "18x22.nl.blo"
     updated = SARC_MEMBERS(output.read_bytes())
     require(baseline.keys() == updated.keys(), "Taxi test changed the archive directory")
     require([key for key in baseline if baseline[key] != updated[key]] == [name],
             "Taxi test changed another archive member")
-    require(unpack_from("<H", baseline[name], offset)[0] == len(previous) and
-            baseline[name][offset + 2:offset + 2 + len(previous)] == previous,
-            "Missing first Titus ZJ")
-    replacement = pack("<H", len(taxi)) + taxi
-    expected = baseline[name][:offset] + replacement + baseline[name][offset + 2 + len(previous):]
-    require(updated[name] == expected, "Taxi test changed the spawn transform, AI or another object")
-    print("Rickshaw verified in the first occupied racing spawn.")
+    original = baseline[name]
+    edited = updated[name]
+    require(edited[:spawn_end] == original[:spawn_end] and edited.endswith(original[spawn_end:]),
+            "Taxi test changed existing world objects")
+    extra = edited[spawn_end:len(edited) - len(original[spawn_end:])]
+    path_size = spawn_start - path_start - (212 - 28) * 4
+    path, spawn = extra[:path_size], extra[path_size:]
+    require(path.startswith(original[path_start:path_start + 9]) and
+            spawn.startswith(original[spawn_start:spawn_start + 9]) and
+            path.endswith(b"\x01\x03\x00\x04\x00inst") and spawn.endswith(b"\x01\x03\x00\x04\x00inst"),
+            "Taxi record boundaries are invalid")
+    point_offset = 0xC58C4 - path_start
+    require(unpack_from("<I", path, point_offset)[0] == 28, "Taxi path must have seven spline points")
+    points = list(iter_unpack("<4f", path[point_offset + 4:point_offset + 4 + 28 * 4]))
+    require([point[0] for point in points] == [-58, -29, 0, 48, 96, 130, 149],
+            "Taxi path must follow the east access road")
+    require(route in path and route in spawn and taxi in spawn and b"vfspasx1.aiteam" in spawn,
+            "Taxi must have its own path and an occupied driver seat")
+    offset = 0xC625F - spawn_start + len(taxi) - len(b"vehicles\\lave\\lave.v025_sportcar.ee")
+    x, y, z = unpack_from("<3f", spawn, offset + 36)
+    require((x, z) == (-6886, -4659) and abs(y - 221.236) < 0.001, "Taxi did not spawn on the access road")
+    print("Occupied Rickshaw verified on the east access road with all six racers preserved.")
 
 
 def verify_colonel(archives, output):

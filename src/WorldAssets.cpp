@@ -4,6 +4,7 @@
 
 #include <algorithm>
 #include <array>
+#include <bit>
 #include <cstring>
 #include <fstream>
 #include <limits>
@@ -193,16 +194,60 @@ Bytes RaceDriver(ByteView data)
 
 Bytes TaxiDriver(ByteView data)
 {
-    constexpr std::size_t vehicle = 0xC61E2, transform = 0xC625F;
+    constexpr std::size_t pathStart = 0xC5857, spawnStart = 0xC5D20, spawnEnd = 0xC633D;
+    constexpr std::size_t points = 0xC58C4, afterPoints = 0xC5C18;
+    constexpr std::size_t pathName = 0xC5C2F, pathTransform = 0xC5C68;
+    constexpr std::size_t spawnRoute = 0xC6041, vehicle = 0xC61E2, transform = 0xC625F;
+    constexpr std::string_view route = "aipath_taxicab";
     constexpr std::string_view original = "vehicles\\lave\\lave.v025_sportcar.ee";
     constexpr std::string_view taxi = "vehicles\\lave\\lave.v005_tuktuk_taxi.ee";
-    jc2::Require(jc2::U32(data, vehicle - 5) == 0xFA726895 && TextAt(data, vehicle) == original &&
-        TextAt(data, 0xC6041) == "aipath_mantorp" && TextAt(data, 0xC60ED) == "vfspasx1.aiteam" &&
+    jc2::Require(jc2::U32(data, pathStart + 5) == 0x087EC57B &&
+        jc2::U32(data, spawnStart + 5) == 0xF139BA85 &&
+        jc2::U32(data, spawnEnd + 5) == 0xF139BA85 &&
+        jc2::U32(data, points - 5) == 0x4070CCC1 && jc2::U32(data, points) == 212 &&
+        TextAt(data, pathName) == "aipath_mantorp" && TextAt(data, spawnRoute) == "aipath_mantorp" &&
+        jc2::U32(data, vehicle - 5) == 0xFA726895 && TextAt(data, vehicle) == original &&
+        TextAt(data, 0xC60ED) == "vfspasx1.aiteam" &&
         jc2::U32(data, transform - 5) == 0x6CA6D4B9,
-        "Bandar Selekeh test car differs from Steam 1.0.0.2");
-    Bytes result(data.begin(), data.begin() + vehicle);
+        "Bandar Selekeh test records differ from Steam 1.0.0.2");
+
+    const auto writeFloats = [](Bytes& out, const auto& values) {
+        for (float value : values)
+            jc2::Append32(out, std::bit_cast<std::uint32_t>(value));
+    };
+    constexpr float x = -6886.0f, y = 221.036f, z = -4659.0f;
+    constexpr std::array pathPoints{
+        -58.0f, 0.0f, -2.2f, 0.5f, -29.0f, 0.0f, -1.1f, 0.5f,
+        0.0f, 0.0f, 0.0f, 0.5f, 48.0f, 0.0f, 1.8f, 0.5f,
+        96.0f, 0.0f, 3.6f, 0.5f, 130.0f, 0.0f, 4.9f, 0.5f,
+        149.0f, 0.0f, 5.6f, 0.5f,
+    };
+    Bytes result(data.begin(), data.begin() + spawnEnd);
+    jc2::Append(result, data.subspan(pathStart, points - pathStart));
+    jc2::Append32(result, static_cast<std::uint32_t>(pathPoints.size()));
+    writeFloats(result, pathPoints);
+    jc2::Append(result, data.subspan(afterPoints, pathName - afterPoints));
+    AppendText(result, route);
+    jc2::Append(result, data.subspan(pathName + 16, pathTransform + 36 - pathName - 16));
+    writeFloats(result, std::array{x, y, z});
+    jc2::Append(result, data.subspan(pathTransform + 48, 0xC5CDC - pathTransform - 48));
+    jc2::Append32(result, 0x3D26EE69);
+    jc2::Append(result, data.subspan(0xC5CE0, 0xC5CEE - 0xC5CE0));
+    AppendText(result, "TaxiRoadPath");
+    jc2::Append(result, data.subspan(0xC5CFC, spawnStart - 0xC5CFC));
+
+    jc2::Append(result, data.subspan(spawnStart, spawnRoute - spawnStart));
+    AppendText(result, route);
+    jc2::Append(result, data.subspan(spawnRoute + 16, vehicle - spawnRoute - 16));
     AppendText(result, taxi);
-    jc2::Append(result, data.subspan(vehicle + 2 + original.size()));
+    const auto afterVehicle = vehicle + 2 + original.size();
+    jc2::Append(result, data.subspan(afterVehicle, transform - afterVehicle));
+    writeFloats(result, std::array{0.038f, 0.0f, -0.99928f, 0.0f, 1.0f, 0.0f,
+        0.99928f, 0.0f, 0.038f, x, y + 0.2f, z});
+    jc2::Append(result, data.subspan(transform + 48, 0xC62E0 - transform - 48));
+    jc2::Append32(result, 0x3D26EE6A);
+    jc2::Append(result, data.subspan(0xC62E4, spawnEnd - 0xC62E4));
+    jc2::Append(result, data.subspan(spawnEnd));
     return result;
 }
 
