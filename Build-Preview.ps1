@@ -13,9 +13,9 @@ $enhanced = (Resolve-Path -LiteralPath $EnhancedSpawnSettings).Path
 $zlib = (Resolve-Path -LiteralPath $Zlib).Path
 $archives = Join-Path $game 'archives_win32'
 $build = Join-Path $repo 'build/win32'
-$stage = Join-Path $repo 'build/preview-0.2.0'
+$stage = Join-Path $repo 'build/preview-0.3.0'
 $extension = Join-Path (Split-Path $repo) 'Vortex Extension'
-$release = Join-Path $repo 'releases/JC2-Cut-Content-World-0.2.0-preview.zip'
+$release = Join-Path $repo 'releases/JC2-Cut-Content-World-0.3.0-preview.zip'
 
 if (Test-Path -LiteralPath $release) {
     throw 'This preview version already has an archive.'
@@ -40,10 +40,14 @@ $colonel = Join-Path $repo 'build/test-colonel.csv'
 & $tool demonica $archives $demonica
 & $tool colonel $archives $colonel
 python "$repo/tools/verify.py" $archives $enhanced $stage $airport $demonica $colonel
+$probe = Join-Path $build 'Release/IntroProbe.exe'
+foreach ($language in 'eng', 'fre', 'ger', 'ita', 'rus', 'spa') {
+    & $probe "$game/fmodex.dll" "$game/sound/fmod/Dialog_Mission Specific_${language}.fsb"
+}
 node "$repo/tools/fomod.cjs" $stage $repo $extension
 
 New-Item -ItemType Directory -Force -Path (Split-Path $release) | Out-Null
-$preview = Join-Path $repo 'build/JC2-Cut-Content-World-0.2.0-preview.zip'
+$preview = Join-Path $repo 'build/JC2-Cut-Content-World-0.3.0-preview.zip'
 Compress-Archive -Path "$stage/*" -DestinationPath $preview -Force
 $validation = @{ Archive = $preview; Unified = $true }
 if ($Schema) {

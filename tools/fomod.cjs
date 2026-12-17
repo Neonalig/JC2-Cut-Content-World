@@ -7,8 +7,8 @@ const { author } = require(path.join(extension, 'info.json'));
 const info = {
   author,
   category: 'Gameplay',
-  description: 'Restore the airport crew, Demonica Roadhog and Colonel Ken Merdeka.',
-  version: '0.2.0-preview',
+  description: 'Restore the airport crew, Demonica Roadhog, her race introduction and Colonel Ken Merdeka.',
+  version: '0.3.0-preview',
 };
 
 const cover = 'fomod\\cover.png';
@@ -45,6 +45,11 @@ const steps = page('World', 'Airport Crew', variants.map(([name, , type], index)
       'Recommended', flag('Racer', 1)),
     option('Original Racers', 'Keep the current drivers at Bandar Selekeh.', 'Optional', flag('Racer', 0)),
   ]) +
+  page('Race Dialogue', 'Demonica Intro', [
+    option('Race Intro (recommended)', 'Play Demonica’s original introduction with Ctrl+F8 at Bandar Selekeh. Requires Asset Composition 0.7.24.',
+      'Recommended', flag('Intro', 1)),
+    option('No Race Intro', 'Keep the circuit silent.', 'Optional', flag('Intro', 0)),
+  ]) +
   page('Colonels', 'Colonel Merdeka', [
     option('Colonel Relutzu (recommended)', 'Use the original retail name.', 'Recommended', flag('Colonel', 0)),
     option('Colonel Ken Merdeka', 'Use the early name in the English PDA and assassination notification.',
@@ -55,18 +60,20 @@ const steps = page('World', 'Airport Crew', variants.map(([name, , type], index)
     option('Disabled', 'Available in release builds.', 'NotUsable'),
   ]);
 fs.copyFileSync(path.join(repo, 'artwork', 'cover.png'), path.join(stage, 'fomod', 'cover.png'));
-const settings = variants.flatMap(([, , , files], crew) => [1, 0].flatMap(racer => [0, 1].map(colonel => {
-  const source = crew === 0 && racer === 1 && colonel === 0 ? ini :
-    'fomod\\Options\\World-' + crew + '-' + racer + '-' + colonel + '.ini';
+const settings = variants.flatMap(([, , , files], crew) => [1, 0].flatMap(racer => [1, 0].flatMap(intro => [0, 1].map(colonel => {
+  const source = crew === 0 && racer === 1 && intro === 1 && colonel === 0 ? ini :
+    'fomod\\Options\\World-' + crew + '-' + racer + '-' + intro + '-' + colonel + '.ini';
   if (source !== ini) {
     fs.writeFileSync(path.join(stage, source.replaceAll('\\', path.sep)), '[World]\nAirportCrew=' +
-      Number(crew !== 2) + '\nDemonicaRacer=' + racer + '\nColonelMerdeka=' + colonel + '\nLogging=1\n');
+      Number(crew !== 2) + '\nDemonicaRacer=' + racer + '\nDemonicaIntro=' + intro +
+      '\nIntroKey=8\nColonelMerdeka=' + colonel + '\nLogging=1\n');
   }
   return '<pattern><dependencies operator="And"><flagDependency flag="Crew" value="' + crew +
-    '"/><flagDependency flag="Racer" value="' + racer + '"/><flagDependency flag="Colonel" value="' +
+    '"/><flagDependency flag="Racer" value="' + racer + '"/><flagDependency flag="Intro" value="' +
+    intro + '"/><flagDependency flag="Colonel" value="' +
     colonel + '"/></dependencies><files>' +
     files + file(source, ini) + '</files></pattern>';
-}))).join('\n');
+})))).join('\n');
 writePackage(stage, 'Cut Content World',
   '<requiredInstallFiles>' + file(plugin) + file(install) + '</requiredInstallFiles>' +
   '<installSteps order="Explicit">' + steps + '</installSteps>' +

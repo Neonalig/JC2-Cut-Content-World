@@ -1,4 +1,5 @@
 #include "WorldAssets.h"
+#include "DemonicaIntro.h"
 
 #include <Windows.h>
 
@@ -114,6 +115,7 @@ void Load(const fs::path& game)
         log.open(game / L"JC2CutContentWorld.log", std::ios::trunc);
     for (const auto& feature : features)
         Prepare(game, ini, feature, log);
+    world::ScheduleDemonicaIntro(game, ini, log);
 }
 
 }
