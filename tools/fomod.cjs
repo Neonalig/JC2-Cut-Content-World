@@ -7,22 +7,21 @@ const { author } = require(path.join(extension, 'info.json'));
 const info = {
   author,
   category: 'Gameplay',
-  description: 'Restore the unused airport crew at Panau International Airport.',
-  version: '0.1.1-preview',
+  description: 'Restore the airport crew, Demonica Roadhog and Colonel Ken Merdeka.',
+  version: '0.2.0-preview',
 };
 
 const cover = 'fomod\\cover.png';
 const plugin = 'JC2CutContentWorld.asi';
 const ini = 'JC2CutContentWorld.ini';
-const off = 'fomod\\Options\\AirportCrew-off.ini';
 const registry = 'dropzone\\spawnsettings.bin';
 const install = 'JC2CutContentWorld-Install.md';
 const variants = [
   ['Improved AI', 'Use the crew with the Enhanced Edition Improved AI spawn settings. Load after Enhanced Edition.', 'Recommended',
-    file('fomod\\Options\\Enhanced\\spawnsettings.bin', registry) + file(ini)],
+    file('fomod\\Options\\Enhanced\\spawnsettings.bin', registry)],
   ['Vanilla Settings', 'Use the crew with the stock Steam spawn settings.', 'Optional',
-    file('fomod\\Options\\Vanilla\\spawnsettings.bin', registry) + file(ini)],
-  ['Original Civilians', 'Keep the original civilians at the terminal.', 'Optional', file(off, ini)],
+    file('fomod\\Options\\Vanilla\\spawnsettings.bin', registry)],
+  ['Original Civilians', 'Keep the original civilians at the terminal.', 'Optional', ''],
 ];
 
 function option(name, description, type, flag = '') {
@@ -37,19 +36,37 @@ function page(name, group, choices) {
 }
 
 const comparison = variants.map(([name, note]) => name + ' - ' + note).join('\n');
+const flag = (name, choice) => '<conditionFlags><flag name="' + name + '">' + choice + '</flag></conditionFlags>';
 const steps = page('World', 'Airport Crew', variants.map(([name, , type], index) =>
   option(type === 'Recommended' ? name + ' (recommended)' : name, comparison, type,
-    '<conditionFlags><flag name="Crew">' + index + '</flag></conditionFlags>'))) +
+    flag('Crew', index)))) +
+  page('Racing', 'Demonica Racer', [
+    option('Demonica Roadhog (recommended)', 'Demonica drives a Titus ZJ on the Bandar Selekeh circuit.',
+      'Recommended', flag('Racer', 1)),
+    option('Original Racers', 'Keep the current drivers at Bandar Selekeh.', 'Optional', flag('Racer', 0)),
+  ]) +
+  page('Colonels', 'Colonel Merdeka', [
+    option('Colonel Relutzu (recommended)', 'Use the original retail name.', 'Recommended', flag('Colonel', 0)),
+    option('Colonel Ken Merdeka', 'Use the early name in the English PDA and assassination notification.',
+      'Optional', flag('Colonel', 1)),
+  ]) +
   page('Diagnostics', 'Diagnostic Logging', [
     option('Enabled', 'Logging is enabled in this preview.', 'Required'),
     option('Disabled', 'Available in release builds.', 'NotUsable'),
   ]);
-const settings = variants.map(([, , , files], index) =>
-  '<pattern><dependencies operator="And"><flagDependency flag="Crew" value="' + index +
-  '"/></dependencies><files>' + files + '</files></pattern>').join('\n');
-
 fs.copyFileSync(path.join(repo, 'artwork', 'cover.png'), path.join(stage, 'fomod', 'cover.png'));
-fs.writeFileSync(path.join(stage, 'fomod', 'Options', 'AirportCrew-off.ini'), '[World]\nAirportCrew=0\nLogging=1\n');
+const settings = variants.flatMap(([, , , files], crew) => [1, 0].flatMap(racer => [0, 1].map(colonel => {
+  const source = crew === 0 && racer === 1 && colonel === 0 ? ini :
+    'fomod\\Options\\World-' + crew + '-' + racer + '-' + colonel + '.ini';
+  if (source !== ini) {
+    fs.writeFileSync(path.join(stage, source.replaceAll('\\', path.sep)), '[World]\nAirportCrew=' +
+      Number(crew !== 2) + '\nDemonicaRacer=' + racer + '\nColonelMerdeka=' + colonel + '\nLogging=1\n');
+  }
+  return '<pattern><dependencies operator="And"><flagDependency flag="Crew" value="' + crew +
+    '"/><flagDependency flag="Racer" value="' + racer + '"/><flagDependency flag="Colonel" value="' +
+    colonel + '"/></dependencies><files>' +
+    files + file(source, ini) + '</files></pattern>';
+}))).join('\n');
 writePackage(stage, 'Cut Content World',
   '<requiredInstallFiles>' + file(plugin) + file(install) + '</requiredInstallFiles>' +
   '<installSteps order="Explicit">' + steps + '</installSteps>' +

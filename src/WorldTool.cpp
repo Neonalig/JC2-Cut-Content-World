@@ -5,7 +5,7 @@
 int wmain(int argc, const wchar_t* const* argv)
 {
     if (argc != 4) {
-        std::cerr << "Use WorldTool <stock-registry|patch-registry|airport> <input> <output>.\n";
+        std::cerr << "Use WorldTool <stock-registry|patch-registry|airport|demonica|colonel> <input> <output>.\n";
         return 2;
     }
     const std::wstring_view command = argv[1];
@@ -18,6 +18,10 @@ int wmain(int argc, const wchar_t* const* argv)
             world::WriteFile(output, world::RegisterAirportCrew(world::ReadFile(input)));
         else if (command == L"airport")
             world::WriteFile(output, world::ComposeAirport(input));
+        else if (command == L"demonica")
+            world::WriteFile(output, world::ComposeDemonica(input));
+        else if (command == L"colonel")
+            world::WriteFile(output, world::ComposeColonel(input));
         else {
             std::cerr << "Unrecognized WorldTool command.\n";
             return 2;

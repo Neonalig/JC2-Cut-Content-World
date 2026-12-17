@@ -53,6 +53,44 @@ def verify_cell(archives, output):
     print(f"Airport cell verified with four model swaps and {len(retail) - 1} preserved members.")
 
 
+def verify_racer(archives, output):
+    original = SARC_MEMBERS(read_stock(archives, "pc2", 0x982B2FB9))
+    updated = SARC_MEMBERS(output.read_bytes())
+    require(original.keys() == updated.keys(), "Bandar Selekeh archive directory changed")
+    changed = [name for name in original if original[name] != updated[name]]
+    require(changed == ["18x22.nl.blo"], f"Unexpected changed members {changed}")
+    updated_cell = updated[changed[0]]
+    original_cell = original[changed[0]]
+    count_offset = 0xC6AB4
+    reference = b"missionspecific\\pd_ms_racechallengegirl.cdoll"
+    variant = pack("<IBH", 0xE47C51FC, 3, len(reference)) + reference
+    require(updated_cell.count(variant) == 1 and updated_cell.index(variant) == 0xC6C30,
+            "Expected Demonica in the third Titus ZJ")
+    require(unpack_from("<H", updated_cell, count_offset)[0] == 43, "Racer field count is incorrect")
+    reversed_cell = updated_cell.replace(variant, b"", 1)
+    reversed_cell = reversed_cell[:count_offset] + pack("<H", 42) + reversed_cell[count_offset + 2:]
+    require(reversed_cell == original_cell, "Untargeted Bandar Selekeh properties changed")
+    print(f"Demonica verified on the stock racing route with {len(original) - 1} preserved archive members.")
+
+
+def verify_colonel(archives, output):
+    original = read_stock(archives, "pc4", 0xB14CA1A8).splitlines(keepends=True)
+    patched = output.read_bytes().splitlines(keepends=True)
+    require(len(original) == len(patched), "The translated text table row count changed")
+    changed = set()
+    for before, after in zip(original, patched, strict=True):
+        if before == after:
+            continue
+        prefix, old_text, trailing = before.split(b"#D#", 3)[1:]
+        old_columns = trailing.split(b"#D#,#D#")
+        require(old_text == b"," and b"Colonel Relutzu" in old_columns[0], "Unexpected translation override")
+        expect = before.replace(b"Colonel Relutzu", b"Colonel Ken Merdeka", 1)
+        require(expect == after, "Other translation data changed")
+        changed.add(prefix)
+    require(changed == {b"age28_desc_txt_01", b"age28_msg_01", b"age28_tin_txt_01"}, "Wrong Colonel labels")
+    print("Colonel Merdeka verified with three English name changes and all other fields preserved.")
+
+
 def verify_registry(original, patched):
     signature = b"\x87\x76\x1f\xee\x01\x04\x00"
     start = patched.index(signature) + len(signature)
@@ -89,8 +127,12 @@ if __name__ == "__main__":
     parser.add_argument("enhanced", type=Path)
     parser.add_argument("stage", type=Path)
     parser.add_argument("airport", type=Path)
+    parser.add_argument("demonica", type=Path)
+    parser.add_argument("colonel", type=Path)
     args = parser.parse_args()
     verify_cell(args.archives, args.airport)
+    verify_racer(args.archives, args.demonica)
+    verify_colonel(args.archives, args.colonel)
     verify_registry(read_stock(args.archives, "pc0", 0x79244688),
                     (args.stage / "fomod/Options/Vanilla/spawnsettings.bin").read_bytes())
     verify_registry(args.enhanced.read_bytes(),

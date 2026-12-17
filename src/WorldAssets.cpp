@@ -28,6 +28,7 @@ constexpr std::array crew{
     CrewModel{"pd_ms_airport_male1", 0x7FDDDF8B, 0x0E276FF3},
     CrewModel{"pd_ms_airport_male2", 0x409A0212, 0xAD697BCA},
 };
+constexpr CrewModel demonica{"pd_ms_racechallengegirl", 0x8F1F2A87, 0xD08DCEE5};
 
 std::string Paperdoll(const CrewModel& model)
 {
@@ -163,6 +164,44 @@ Bytes CrewSpawns(ByteView data)
     return result;
 }
 
+Bytes RaceDriver(ByteView data)
+{
+    constexpr std::size_t countOffset = 0xC6AB4;
+    constexpr std::size_t insertOffset = 0xC6C30;
+    constexpr std::size_t existingName = 0xC6B7B;
+    constexpr std::size_t pathName = 0xC6C7B;
+    constexpr std::uint16_t originalCount = 42;
+    constexpr std::uint32_t driverPaperdoll = 0xE47C51FC;
+    jc2::Require(jc2::U32(data, countOffset - 7) == 0x150019C4 &&
+        jc2::U16(data, countOffset) == originalCount &&
+        jc2::U32(data, insertOffset - 9) == 0xD419BD0A &&
+        jc2::U32(data, insertOffset) == 0xED448262 &&
+        TextAt(data, existingName) == "Tommy" &&
+        TextAt(data, pathName) == "aipath_mantorp",
+        "Bandar Selekeh racer differs from Steam 1.0.0.2");
+
+    Bytes result(data.begin(), data.begin() + countOffset);
+    jc2::Append16(result, originalCount + 1);
+    jc2::Append(result, data.subspan(countOffset + 2, insertOffset - countOffset - 2));
+    jc2::Append32(result, driverPaperdoll);
+    result.push_back(3);
+    AppendText(result, Paperdoll(demonica));
+    jc2::Append(result, data.subspan(insertOffset));
+    return result;
+}
+
+Bytes ComposeLocation(const std::filesystem::path& archives, const wchar_t* table, std::uint32_t hash,
+    std::string_view objectFile, Bytes (*edit)(ByteView))
+{
+    const auto packed = StockAsset(archives, table, hash);
+    const auto expanded = jc2::Inflate(packed);
+    const auto edited = jc2::EditMembers(expanded, [&](std::string_view member, ByteView data) {
+        return member == objectFile ? edit(data) : Bytes{};
+    });
+    jc2::Require(!edited.empty(), "Missing location spawn data");
+    return jc2::Deflate(edited);
+}
+
 }
 
 Bytes ReadFile(const std::filesystem::path& path)
@@ -193,6 +232,11 @@ bool HasAirportCrew(ByteView bytes)
 {
     const auto registry = ReadRegistry(bytes);
     return std::ranges::all_of(crew, [&](const CrewModel& model) { return Registered(registry, model); });
+}
+
+bool HasDemonica(ByteView bytes)
+{
+    return Registered(ReadRegistry(bytes), demonica);
 }
 
 Bytes RegisterAirportCrew(ByteView input)
@@ -243,13 +287,35 @@ Bytes ComposeAirport(const std::filesystem::path& archives)
 {
     for (const auto& model : crew)
         StockAsset(archives, L"pc0.tab", model.bundleHash);
-    const auto airport = StockAsset(archives, L"pc1.tab", 0xEE974579);
-    const auto expanded = jc2::Inflate(airport);
-    const auto edited = jc2::EditMembers(expanded, [](std::string_view member, ByteView data) {
-        return member == "f1m03.interiors.nl.blo" ? CrewSpawns(data) : Bytes{};
-    });
-    jc2::Require(!edited.empty(), "Missing airport interior spawn data");
-    return jc2::Deflate(edited);
+    return ComposeLocation(archives, L"pc1.tab", 0xEE974579, "f1m03.interiors.nl.blo", CrewSpawns);
+}
+
+Bytes ComposeDemonica(const std::filesystem::path& archives)
+{
+    StockAsset(archives, L"pc0.tab", demonica.bundleHash);
+    return ComposeLocation(archives, L"pc2.tab", 0x982B2FB9, "18x22.nl.blo", RaceDriver);
+}
+
+Bytes ComposeColonel(const std::filesystem::path& archives)
+{
+    const auto stock = StockAsset(archives, L"pc4.tab", 0xB14CA1A8);
+    std::string text(stock.begin(), stock.end());
+    constexpr std::string_view oldName = "Colonel Relutzu";
+    constexpr std::string_view name = "Colonel Ken Merdeka";
+    constexpr std::array fields{"age28_desc_txt_01", "age28_msg_01", "age28_tin_txt_01"};
+    for (const std::string_view field : fields) {
+        const auto header = "\n#D#" + std::string(field) + "#D#,#D#";
+        const auto found = text.find(header);
+        jc2::Require(found != std::string::npos && text.find(header, found + header.size()) == std::string::npos,
+            "Missing or ambiguous Colonel Relutzu text entry");
+        const auto start = found + header.size();
+        const auto end = text.find("#D#", start);
+        const auto match = text.find(oldName, start);
+        jc2::Require(end != std::string::npos && match < end && text.find(oldName, match + oldName.size()) >= end,
+            "Expected one English Colonel Relutzu name in the text entry");
+        text.replace(match, oldName.size(), name);
+    }
+    return {text.begin(), text.end()};
 }
 
 }

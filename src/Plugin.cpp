@@ -12,6 +12,21 @@ namespace {
 namespace fs = std::filesystem;
 constexpr auto generatedFolder = L"JC2CutContentWorld-generated";
 
+struct Feature {
+    const wchar_t* setting;
+    const char* label;
+    std::wstring_view asset;
+    int enabled;
+    bool (*validate)(world::ByteView);
+    world::Bytes (*compose)(const fs::path&);
+};
+
+constexpr std::array features{
+    Feature{L"AirportCrew", "Airport Crew", world::airportBundle, 1, world::HasAirportCrew, world::ComposeAirport},
+    Feature{L"DemonicaRacer", "Demonica Racer", world::raceBundle, 1, world::HasDemonica, world::ComposeDemonica},
+    Feature{L"ColonelMerdeka", "Colonel Merdeka", world::localisedText, 0, nullptr, world::ComposeColonel},
+};
+
 bool Match(const fs::path& file, std::wstring_view name)
 {
     return _wcsicmp(file.filename().c_str(), name.data()) == 0;
@@ -21,7 +36,7 @@ void CheckPath(const fs::path& path)
 {
     const auto attributes = GetFileAttributesW(path.c_str());
     if (attributes != INVALID_FILE_ATTRIBUTES && (attributes & FILE_ATTRIBUTE_REPARSE_POINT))
-        throw std::runtime_error("Generated airport path redirects to another location");
+        throw std::runtime_error("Generated asset path redirects to another location");
 }
 
 void RemoveGenerated(const fs::path& file)
@@ -31,25 +46,21 @@ void RemoveGenerated(const fs::path& file)
         fs::remove(file);
 }
 
-void Load(const fs::path& game)
+void Prepare(const fs::path& game, const fs::path& ini, const Feature& feature, std::ostream& log)
 {
-    const auto ini = game / L"JC2CutContentWorld.ini";
-    std::ofstream log;
-    if (GetPrivateProfileIntW(L"World", L"Logging", 1, ini.c_str()))
-        log.open(game / L"JC2CutContentWorld.log", std::ios::trunc);
-
     const auto dropzone = game / L"dropzone";
     const auto generated = dropzone / generatedFolder;
-    const auto output = generated / world::airportBundle;
-    const auto staging = game / (L"JC2CutContentWorld-airport-" + std::to_wstring(GetCurrentProcessId()) + L".tmp");
+    const auto output = generated / feature.asset;
+    const auto staging = game / (L"JC2CutContentWorld-" + std::wstring(feature.asset) + L"-" +
+        std::to_wstring(GetCurrentProcessId()) + L".tmp");
     try {
         CheckPath(dropzone);
         CheckPath(generated);
         CheckPath(output);
         CheckPath(staging);
-        if (!GetPrivateProfileIntW(L"World", L"AirportCrew", 1, ini.c_str())) {
+        if (!GetPrivateProfileIntW(L"World", feature.setting, feature.enabled, ini.c_str())) {
             RemoveGenerated(output);
-            log << "Airport Crew is disabled.\n";
+            log << feature.label << " is disabled.\n";
             return;
         }
         fs::path registry;
@@ -61,24 +72,27 @@ void Load(const fs::path& game)
                 }
                 if (!it->is_regular_file())
                     continue;
-                if (Match(it->path(), world::airportBundle))
-                    throw std::runtime_error("An existing airport interior override takes priority");
-                if (Match(it->path(), world::spawnRegistry)) {
+                if (Match(it->path(), feature.asset))
+                    throw std::runtime_error("An existing loose override takes priority");
+                if (feature.validate && Match(it->path(), world::spawnRegistry)) {
                     if (!registry.empty())
                         throw std::runtime_error("Multiple spawn settings overrides are installed");
                     registry = it->path();
                 }
             }
         }
-        if (registry.empty() || !world::HasAirportCrew(world::ReadFile(registry)))
-            throw std::runtime_error("The deployed spawn settings are missing the Airport Crew registrations");
-
-        const auto airport = world::ComposeAirport(game / L"archives_win32");
+        const auto archives = game / L"archives_win32";
+        if (feature.validate) {
+            const auto base = registry.empty() ? world::StockRegistry(archives) : world::ReadFile(registry);
+            if (!feature.validate(base))
+                throw std::runtime_error("The active spawn settings are missing the required paperdolls");
+        }
+        const auto bundle = feature.compose(archives);
         fs::create_directories(generated);
-        world::WriteFile(staging, airport);
+        world::WriteFile(staging, bundle);
         if (!MoveFileExW(staging.c_str(), output.c_str(), MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH))
-            throw std::runtime_error("Could not publish the generated airport interior");
-        log << "Published four Airport Crew spawn assignments from the installed game.\n";
+            throw std::runtime_error("Could not publish the generated asset");
+        log << feature.label << " published from the installed game.\n";
     } catch (const std::exception& error) {
         try {
             CheckPath(dropzone);
@@ -88,8 +102,18 @@ void Load(const fs::path& game)
         } catch (const std::exception& cleanup) {
             log << cleanup.what() << '\n';
         }
-        log << "Airport Crew skipped. " << error.what() << '\n';
+        log << feature.label << " skipped. " << error.what() << '\n';
     }
+}
+
+void Load(const fs::path& game)
+{
+    const auto ini = game / L"JC2CutContentWorld.ini";
+    std::ofstream log;
+    if (GetPrivateProfileIntW(L"World", L"Logging", 1, ini.c_str()))
+        log.open(game / L"JC2CutContentWorld.log", std::ios::trunc);
+    for (const auto& feature : features)
+        Prepare(game, ini, feature, log);
 }
 
 }
