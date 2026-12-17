@@ -177,15 +177,7 @@ void Load(const fs::path& game)
         Prepare(game, feature, log);
     }
     const bool racer = GetPrivateProfileIntW(L"World", L"DemonicaRacer", 1, ini.c_str()) != 0;
-    const bool taxi = GetPrivateProfileIntW(L"World", L"TaxiTest", 0, ini.c_str()) != 0;
     Feature circuit{nullptr, "Demonica Racer", world::raceBundle, racer, world::HasDemonica, world::ComposeDemonica};
-    if (taxi) {
-        circuit.label = racer ? "Demonica Racer and Taxi Test" : "Taxi Test";
-        circuit.enabled = true;
-        circuit.validate = racer ? world::HasDemonica : nullptr;
-        circuit.compose = racer ? +[](const fs::path& archives) { return world::ComposeTaxiTest(archives, true); }
-                                : +[](const fs::path& archives) { return world::ComposeTaxiTest(archives, false); };
-    }
     Prepare(game, circuit, log);
     PrepareChallenge32(game, GetPrivateProfileIntW(L"World", L"Challenge32", 0, ini.c_str()) != 0, log);
     world::ScheduleDemonicaIntro(game, ini, log);

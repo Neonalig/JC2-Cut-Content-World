@@ -4,7 +4,6 @@ Airport Crew restores two pilot models and two flight attendant models from the 
 
 Demonica Racer assigns Demonica Roadhog to one Titus ZJ in the stock Bandar Selekeh race loop. The three-dimensional model and the AI team run on the installed game resources. The ambient race continues to use its original course and spawn rules.
 
-Taxi Test adds an occupied Tuk-Tuk taxi on the east access road at Bandar Selekeh.
 
 Challenge 32 adds a start flag and map icon at the original mission restart position. The race uses the shipped challenge script, vehicle, checkpoint route and mission registry entry.
 

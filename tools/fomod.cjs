@@ -8,7 +8,7 @@ const info = {
   author,
   category: 'Gameplay',
   description: 'Restore 3D seagulls, Challenge 32, the airport crew, Demonica Roadhog and Colonel Ken Merdeka.',
-  version: '0.6.2-preview',
+  version: '0.6.3-preview',
 };
 
 const cover = 'fomod\\cover.png';
@@ -45,11 +45,6 @@ const steps = page('World', 'Airport Crew', variants.map(([name, , type], index)
       'Recommended', flag('Racer', 1)),
     option('Original Racers', 'Keep the current drivers at Bandar Selekeh.', 'Optional', flag('Racer', 0)),
   ]) +
-  page('Taxi Playtest', 'Taxi Test', [
-    option('Original Traffic (recommended)', 'Keep the retail cars at Bandar Selekeh.', 'Recommended', flag('Taxi', 0)),
-    option('Test Taxis', 'Put a driven Rickshaw and Sakura on the east access road at Bandar Selekeh.',
-      'Optional', flag('Taxi', 1)),
-  ]) +
   page('Race Dialogue', 'Demonica Intro', [
     option('Race Intro (recommended)', 'Play Demonica’s original introduction with Ctrl+F8 at Bandar Selekeh. Requires Asset Composition 0.7.24.',
       'Recommended', flag('Intro', 1)),
@@ -74,25 +69,24 @@ const steps = page('World', 'Airport Crew', variants.map(([name, , type], index)
     option('Disabled', 'Available in release builds.', 'NotUsable'),
   ]);
 fs.copyFileSync(path.join(repo, 'artwork', 'cover.png'), path.join(stage, 'fomod', 'cover.png'));
-function profile(files, crew, racer, taxi, intro, challenge, seagulls, colonel) {
-  const selections = [crew, racer, taxi, intro, challenge, seagulls, colonel].join('-');
-  const source = selections === '0-1-0-1-0-0-0' ? ini : 'fomod\\Options\\World-' + selections + '.ini';
+function profile(files, crew, racer, intro, challenge, seagulls, colonel) {
+  const selections = [crew, racer, intro, challenge, seagulls, colonel].join('-');
+  const source = selections === '0-1-1-0-0-0' ? ini : 'fomod\\Options\\World-' + selections + '.ini';
   if (source !== ini) {
     fs.writeFileSync(path.join(stage, source.replaceAll('\\', path.sep)), '[World]\nAirportCrew=' +
-      Number(crew !== 2) + '\nDemonicaRacer=' + racer + '\nTaxiTest=' + taxi + '\nDemonicaIntro=' + intro +
+      Number(crew !== 2) + '\nDemonicaRacer=' + racer + '\nDemonicaIntro=' + intro +
       '\nIntroKey=8\nChallenge32=' + challenge + '\nSeagulls3D=' + seagulls +
       '\nColonelMerdeka=' + colonel + '\nLogging=1\n');
   }
   return '<pattern><dependencies operator="And"><flagDependency flag="Crew" value="' + crew +
-    '"/><flagDependency flag="Racer" value="' + racer + '"/><flagDependency flag="Taxi" value="' +
-    taxi + '"/><flagDependency flag="Intro" value="' + intro +
+    '"/><flagDependency flag="Racer" value="' + racer + '"/><flagDependency flag="Intro" value="' + intro +
     '"/><flagDependency flag="Challenge" value="' + challenge + '"/><flagDependency flag="Seagulls" value="' +
     seagulls + '"/><flagDependency flag="Colonel" value="' + colonel + '"/></dependencies><files>' +
     files + file(source, ini) + '</files></pattern>';
 }
-const settings = variants.flatMap(([, , , files], crew) => [1, 0].flatMap(racer => [0, 1].flatMap(taxi =>
+const settings = variants.flatMap(([, , , files], crew) => [1, 0].flatMap(racer =>
   [1, 0].flatMap(intro => [0, 1].flatMap(challenge => [0, 1].flatMap(seagulls => [0, 1].map(colonel =>
-    profile(files, crew, racer, taxi, intro, challenge, seagulls, colonel)))))))).join('\n');
+    profile(files, crew, racer, intro, challenge, seagulls, colonel))))))).join('\n');
 writePackage(stage, 'Cut Content World',
   '<requiredInstallFiles>' + file(plugin) + file(install) + '</requiredInstallFiles>' +
   '<installSteps order="Explicit">' + steps + '</installSteps>' +
