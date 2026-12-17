@@ -1,0 +1,30 @@
+#include "WorldAssets.h"
+
+#include <iostream>
+
+int wmain(int argc, const wchar_t* const* argv)
+{
+    if (argc != 4) {
+        std::cerr << "Use WorldTool <stock-registry|patch-registry|airport> <input> <output>.\n";
+        return 2;
+    }
+    const std::wstring_view command = argv[1];
+    const std::filesystem::path input = argv[2];
+    const std::filesystem::path output = argv[3];
+    try {
+        if (command == L"stock-registry")
+            world::WriteFile(output, world::RegisterAirportCrew(world::StockRegistry(input)));
+        else if (command == L"patch-registry")
+            world::WriteFile(output, world::RegisterAirportCrew(world::ReadFile(input)));
+        else if (command == L"airport")
+            world::WriteFile(output, world::ComposeAirport(input));
+        else {
+            std::cerr << "Unrecognized WorldTool command.\n";
+            return 2;
+        }
+    } catch (const std::exception& error) {
+        std::cerr << error.what() << '\n';
+        return 1;
+    }
+    return 0;
+}
