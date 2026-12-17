@@ -81,6 +81,7 @@ Bytes StockAsset(const std::filesystem::path& archives, const wchar_t* tableName
 }
 
 struct RegistryEntry {
+    std::size_t offset;
     std::uint32_t id;
     std::string model;
     std::string entity;
@@ -103,6 +104,7 @@ Registry ReadRegistry(ByteView bytes)
     Registry result{countOffset, countOffset + 2, {}};
     for (unsigned i = 0; i < count; ++i) {
         auto& entry = result.entries.emplace_back();
+        entry.offset = result.end;
         entry.id = jc2::U32(bytes, result.end);
         result.end += 4;
         jc2::Require(std::ranges::equal(jc2::Slice(bytes, result.end, registryEntryHeader.size()), registryEntryHeader),
@@ -196,30 +198,43 @@ bool HasAirportCrew(ByteView bytes)
 Bytes RegisterAirportCrew(ByteView input)
 {
     const auto registry = ReadRegistry(input);
-    auto count = registry.entries.size();
-    Bytes additions;
+    struct Insertion {
+        std::uint32_t id;
+        std::size_t offset;
+        Bytes data;
+    };
+    std::vector<Insertion> additions;
+    jc2::Require(std::ranges::is_sorted(registry.entries, {}, &RegistryEntry::id),
+        "Expected paperdoll records in key order");
     for (const auto& model : crew) {
         if (Registered(registry, model))
             continue;
-        jc2::Require(std::ranges::none_of(registry.entries, [&](const RegistryEntry& entry) {
-            return entry.id == model.registryId;
-        }), "Airport crew paperdoll identifier is already in use");
-        jc2::Append32(additions, model.registryId);
-        jc2::Append(additions, registryEntryHeader);
-        jc2::Append32(additions, modelKey);
-        additions.push_back(3);
-        AppendText(additions, ModelPath(model));
-        jc2::Append32(additions, entityKey);
-        additions.push_back(3);
-        AppendText(additions, Entity(model));
-        ++count;
+        const auto next = std::ranges::lower_bound(registry.entries, model.registryId, {}, &RegistryEntry::id);
+        jc2::Require(next == registry.entries.end() || next->id != model.registryId,
+            "Airport crew paperdoll identifier is already in use");
+        auto& insertion = additions.emplace_back(model.registryId,
+            next == registry.entries.end() ? registry.end : next->offset, Bytes{});
+        jc2::Append32(insertion.data, model.registryId);
+        jc2::Append(insertion.data, registryEntryHeader);
+        jc2::Append32(insertion.data, modelKey);
+        insertion.data.push_back(3);
+        AppendText(insertion.data, ModelPath(model));
+        jc2::Append32(insertion.data, entityKey);
+        insertion.data.push_back(3);
+        AppendText(insertion.data, Entity(model));
     }
+    const auto count = registry.entries.size() + additions.size();
     jc2::Require(count <= std::numeric_limits<std::uint16_t>::max(), "Too many JC2 paperdolls");
+    std::ranges::sort(additions, {}, &Insertion::id);
     Bytes result(input.begin(), input.begin() + registry.countOffset);
     jc2::Append16(result, static_cast<std::uint16_t>(count));
-    jc2::Append(result, jc2::Slice(input, registry.countOffset + 2, registry.end - registry.countOffset - 2));
-    jc2::Append(result, additions);
-    jc2::Append(result, input.subspan(registry.end));
+    auto start = registry.countOffset + 2;
+    for (const auto& insertion : additions) {
+        jc2::Append(result, jc2::Slice(input, start, insertion.offset - start));
+        jc2::Append(result, insertion.data);
+        start = insertion.offset;
+    }
+    jc2::Append(result, input.subspan(start));
     jc2::Require(HasAirportCrew(result), "Airport crew registration could not be verified");
     return result;
 }

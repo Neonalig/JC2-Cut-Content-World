@@ -8,7 +8,7 @@ const info = {
   author,
   category: 'Gameplay',
   description: 'Restore the unused airport crew at Panau International Airport.',
-  version: '0.1.0-preview',
+  version: '0.1.1-preview',
 };
 
 const cover = 'fomod\\cover.png';

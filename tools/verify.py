@@ -59,6 +59,14 @@ def verify_registry(original, patched):
     original_count = unpack_from("<H", original, start)[0]
     patched_count = unpack_from("<H", patched, start)[0]
     require(patched_count == original_count + len(ACTORS), "Wrong paperdoll record count")
+    ids = []
+    cursor = start + 2
+    for _ in range(patched_count):
+        ids.append(unpack_from("<I", patched, cursor)[0])
+        cursor += 9
+        for _ in range(2):
+            cursor += 7 + unpack_from("<H", patched, cursor + 5)[0]
+    require(ids == sorted(set(ids)), "Paperdoll records must remain in key order")
 
     model_names = "|".join(stem for _, _, stem in ACTORS).encode("ascii")
     district = rb"models\\characters\\paperdolls\\cdoll\\missionspecific\\"
