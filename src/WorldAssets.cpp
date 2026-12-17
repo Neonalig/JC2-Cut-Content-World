@@ -292,6 +292,26 @@ Bytes ComposeAirport(const std::filesystem::path& archives)
     return ComposeLocation(archives, L"pc1.tab", 0xEE974579, "f1m03.interiors.nl.blo", CrewSpawns);
 }
 
+Circuit ReadCircuit(const std::filesystem::path& archives)
+{
+    const auto bundle = jc2::Inflate(StockAsset(archives, L"pc2.tab", 0x982B2FB9));
+    const auto data = jc2::BundleMember(bundle, "18x22.nl.blo");
+    constexpr std::size_t start = 0xC58C8;
+    jc2::Require(TextAt(data, 0xC5C2F) == "aipath_mantorp" && jc2::U32(data, start - 4) == 212 &&
+        std::ranges::equal(jc2::Slice(data, start, 48), jc2::Slice(data, start + 50 * 16, 48)),
+        "Unexpected circuit path");
+    const auto number = [&](std::size_t pos) { return std::bit_cast<float>(jc2::U32(data, pos)); };
+    Circuit path{};
+    for (std::size_t i = 0; i < path.size(); ++i) {
+        const auto pos = start + i * 16;
+        path[i] = {number(pos) + number(0xC5C8C), number(pos + 4) + number(0xC5C90),
+            number(pos + 8) + number(0xC5C94)};
+        jc2::Require(std::abs(path[i].x + 7140) < 700 && std::abs(path[i].z + 4660) < 500 &&
+            std::abs(path[i].y - 221) < 5, "Unexpected circuit coordinates");
+    }
+    return path;
+}
+
 Bytes ComposeDemonica(const std::filesystem::path& archives)
 {
     StockAsset(archives, L"pc0.tab", demonica.bundleHash);

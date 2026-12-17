@@ -1,4 +1,5 @@
 #pragma once
+#include "Circuit.h"
 
 #include <cstdint>
 #include <array>
@@ -27,6 +28,7 @@ bool HasAirportCrew(ByteView registry);
 bool HasDemonica(ByteView registry);
 Bytes RegisterAirportCrew(ByteView input);
 Bytes ComposeAirport(const std::filesystem::path& archives);
+Circuit ReadCircuit(const std::filesystem::path& archives);
 Bytes ComposeDemonica(const std::filesystem::path& archives);
 Bytes ComposeColonel(const std::filesystem::path& archives);
 std::array<Bytes, challengeFiles.size()> ComposeChallenge32(const std::filesystem::path& archives);

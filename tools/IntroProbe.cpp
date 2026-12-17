@@ -30,7 +30,7 @@ bool Check(int result, const char* operation)
 
 }
 
-int wmain(int argc, const wchar_t* const* argv)
+int CheckSample(int argc, const wchar_t* const* argv, unsigned index)
 {
     if (argc != 3) {
         std::cerr << "Use IntroProbe <fmodex.dll> <dialogue bank>.\n";
@@ -38,7 +38,7 @@ int wmain(int argc, const wchar_t* const* argv)
     }
     const std::filesystem::path path(argv[2]);
     std::ifstream file(path, std::ios::binary);
-    auto bytes = world::ReadDemonicaIntro(file);
+    auto bytes = world::ReadDemonicaIntro(file, index);
     if (bytes.empty()) {
         std::wcerr << L"Unrecognized sample in " << path.filename().c_str() << L".\n";
         return 1;
@@ -85,11 +85,20 @@ int wmain(int argc, const wchar_t* const* argv)
             Check(position(channel, &played, milliseconds), "Read playback position");
     }
     release(system);
-    if (!ready || !played || duration < 10000 || duration > 60000) {
+    if (!ready || !played || duration < (index == 1403 ? 10000u : 300u) || duration > 60000) {
         std::wcerr << L"Could not verify the introduction in " << path.filename().c_str() << L".\n";
         return 1;
     }
-    std::wcout << path.filename().c_str() << L" played sample " << world::demonicaIntroSample <<
+    std::wcout << path.filename().c_str() << L" played sample " << index <<
         L" (" << duration << L" ms).\n";
+    return 0;
+}
+
+int wmain(int argc, const wchar_t* const* argv)
+{
+    for (unsigned id : {1403u, 1404u, 1405u, 1406u, 1407u, 1408u, 1412u,
+                        5178u, 5179u, 5180u, 5181u, 5182u, 5183u, 5184u, 5185u})
+        if (CheckSample(argc, argv, id))
+            return 1;
     return 0;
 }

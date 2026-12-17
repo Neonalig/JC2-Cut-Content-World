@@ -22,3 +22,11 @@ Set AirportCrew, DemonicaRacer, DemonicaIntro, Challenge32, Seagulls3D or Colone
 The prebuilt Improved AI option uses the Enhanced Edition spawn settings with SHA-256 9e3617a224096ed37797434c77f79662b0dadfb4d114332384a93a9f3e92157. For Panau Police or any other spawn settings, build the preview with that file as the baseline before installing.
 
 For a manual install, copy the ASI and INI to the game root and copy the selected spawnsettings.bin to dropzone. Keep a backup of any manual spawn settings override.
+
+## Motor Club Time Trial
+
+Select Motor Club Time Trial under Race Dialogue or set DemonicaIntro=2. Requires Asset Composition 0.7.24 or later. Drive onto the Bandar Selekeh circuit near X9159 Y11700 in free roam. Press Ctrl+F8 to start or cancel. Follow the circuit in either direction and return to your starting section. Leaving the road for 3.5 seconds, skipping sections or changing cars ends the run.
+
+The time trial uses the original AI path and Demonica's localized race recordings. The new time limits start at 180 seconds and fall by 15 seconds per win to 120 seconds. Progress lasts for the current session. The trial awards no money or campaign progress.
+
+Test a complete lap, a shortcut, a timeout and a second lap after winning. Check for start, result and failure lines when the dialogue channel is free.

@@ -25,7 +25,7 @@ struct BankHeader {
 };
 static_assert(sizeof(BankHeader) == 128);
 
-inline std::vector<char> ReadDemonicaIntro(std::istream& bank)
+inline std::vector<char> ReadDemonicaIntro(std::istream& bank, unsigned sample = demonicaIntroSample)
 {
     BankHeader header{};
     if (!bank.read(reinterpret_cast<char*>(&header), sizeof(header)) ||
@@ -40,7 +40,7 @@ inline std::vector<char> ReadDemonicaIntro(std::istream& bank)
         Sample entry{};
         if (!bank.read(reinterpret_cast<char*>(&entry), sizeof(entry)))
             return {};
-        if (index == demonicaIntroSample) {
+        if (index == sample) {
             selected = entry;
             offset = total;
         }
@@ -63,7 +63,7 @@ inline std::vector<char> ReadDemonicaIntro(std::istream& bank)
     header.loopStart = 0;
     header.loopEnd = selected.frames - 1;
     std::memset(header.firstName, 0, sizeof(header.firstName));
-    constexpr char name[] = "race_demonica_f_01.wav";
+    constexpr char name[] = "demonica.wav";
     std::memcpy(header.firstName, name, sizeof(name));
     std::vector<char> output(sizeof(header) + selected.bytes);
     std::memcpy(output.data(), &header, sizeof(header));

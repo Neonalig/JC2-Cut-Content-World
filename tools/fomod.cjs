@@ -8,7 +8,7 @@ const info = {
   author,
   category: 'Gameplay',
   description: 'Restore 3D seagulls, Challenge 32, the airport crew, Demonica Roadhog and Colonel Ken Merdeka.',
-  version: '0.6.3-preview',
+  version: '0.7.0-preview',
 };
 
 const cover = 'fomod\\cover.png';
@@ -35,6 +35,12 @@ function page(name, group, choices) {
     '</plugins></group></optionalFileGroups></installStep>';
 }
 
+const raceOptions = [
+  'Race Intro - Play the original introduction with Ctrl+F8 at Bandar Selekeh.',
+  'Motor Club Time Trial - Drive on the circuit and press Ctrl+F8 to race the clock with Demonica.',
+  'No Race Intro - Keep the circuit silent.',
+  'Both audio options require Asset Composition 0.7.24 or later.',
+].join('\n');
 const comparison = variants.map(([name, note]) => name + ' - ' + note).join('\n');
 const flag = (name, choice) => '<conditionFlags><flag name="' + name + '">' + choice + '</flag></conditionFlags>';
 const steps = page('World', 'Airport Crew', variants.map(([name, , type], index) =>
@@ -46,9 +52,9 @@ const steps = page('World', 'Airport Crew', variants.map(([name, , type], index)
     option('Original Racers', 'Keep the current drivers at Bandar Selekeh.', 'Optional', flag('Racer', 0)),
   ]) +
   page('Race Dialogue', 'Demonica Intro', [
-    option('Race Intro (recommended)', 'Play Demonica’s original introduction with Ctrl+F8 at Bandar Selekeh. Requires Asset Composition 0.7.24.',
-      'Recommended', flag('Intro', 1)),
-    option('No Race Intro', 'Keep the circuit silent.', 'Optional', flag('Intro', 0)),
+    option('Race Intro (recommended)', raceOptions, 'Recommended', flag('Intro', 1)),
+    option('Motor Club Time Trial', raceOptions, 'Optional', flag('Intro', 2)),
+    option('No Race Intro', raceOptions, 'Optional', flag('Intro', 0)),
   ]) +
   page('Challenges', 'Challenge 32', [
     option('Retail Challenges (recommended)', 'Keep the original challenge list.', 'Recommended', flag('Challenge', 0)),
@@ -85,7 +91,7 @@ function profile(files, crew, racer, intro, challenge, seagulls, colonel) {
     files + file(source, ini) + '</files></pattern>';
 }
 const settings = variants.flatMap(([, , , files], crew) => [1, 0].flatMap(racer =>
-  [1, 0].flatMap(intro => [0, 1].flatMap(challenge => [0, 1].flatMap(seagulls => [0, 1].map(colonel =>
+  [1, 0, 2].flatMap(intro => [0, 1].flatMap(challenge => [0, 1].flatMap(seagulls => [0, 1].map(colonel =>
     profile(files, crew, racer, intro, challenge, seagulls, colonel))))))).join('\n');
 writePackage(stage, 'Cut Content World',
   '<requiredInstallFiles>' + file(plugin) + file(install) + '</requiredInstallFiles>' +

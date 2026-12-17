@@ -5,6 +5,9 @@
 #include "JC2Logging.h"
 #include "JC2Window.h"
 #include "VoiceBank.h"
+#include "WorldAssets.h"
+#include <algorithm>
+#include <cstdio>
 
 #include <fstream>
 #include <string>
@@ -17,7 +20,15 @@ std::filesystem::path banks, logPath;
 unsigned hotkey;
 bool atCircuit;
 void* bankMixer;
-void* introBank;
+std::array<void*, 18> voiceBanks{};
+world::Circuit course{};
+bool trial{};
+world::Lap lap{};
+const BYTE* raceCar{};
+unsigned wins{}, attempts{};
+ULONGLONG lastTick{};
+unsigned pending{};
+ULONGLONG pendingUntil{};
 
 template<class T>
 T Routine(const wchar_t* library, const char* name)
@@ -93,7 +104,7 @@ Result Failed(const char* detail)
     return Result::Failed;
 }
 
-Result Play()
+Result Play(unsigned sampleId = 1403)
 {
     const auto* audio = jc2::GetAudio();
     auto* events = SoundEvents();
@@ -117,18 +128,25 @@ Result Play()
     }
 
     if (bankMixer != mixer) {
+        voiceBanks.fill(nullptr);
+        bankMixer = mixer;
+    }
+    const auto slot = sampleId >= 5178 ? 10 + sampleId - 5178 : sampleId - 1403;
+    if (slot >= voiceBanks.size())
+        return Result::Failed;
+    auto& introBank = voiceBanks[slot];
+    if (!introBank) {
         const auto* language = Language(fmod, events);
         if (!language)
             return Failed("Demonica's intro could not play. No supported dialogue language is active.");
         const auto name = std::string("Dialog_Mission Specific_") + language + ".fsb";
         std::ifstream file(banks / name, std::ios::binary);
-        const auto bytes = world::ReadDemonicaIntro(file);
+        const auto bytes = world::ReadDemonicaIntro(file, sampleId);
         if (bytes.empty())
             return Failed("Demonica's intro could not play. The installed dialogue bank is missing or unrecognized.");
         void* bank{};
         if (audio->openMemory(mixer, bytes.data(), static_cast<unsigned>(bytes.size()), false, &bank) || !bank)
             return Failed("Demonica's intro could not play. FMOD rejected the stock sample.");
-        bankMixer = mixer;
         introBank = bank;
         jc2::logging::Write(logPath.c_str(), ("Opened Demonica's intro from " + name + ".").c_str());
     }
@@ -142,12 +160,112 @@ Result Play()
         audio->stop(channel);
         return Failed("Demonica's intro could not play. FMOD could not route the stock sample.");
     }
-    jc2::logging::Write(logPath.c_str(), "Played race_demonica_f_01 at Bandar Selekeh.");
+    jc2::logging::Write(logPath.c_str(), ("Played Demonica sample " + std::to_string(sampleId) + ".").c_str());
     return Result::Played;
+}
+
+const BYTE* CircuitCar(world::Point& position)
+{
+    __try {
+        const auto* missions = *reinterpret_cast<const BYTE* const*>(image + 0xD919FC);
+        if (!missions || *reinterpret_cast<const void* const*>(missions + 0xD8))
+            return nullptr;
+        const auto* manager = *reinterpret_cast<const BYTE* const*>(image + 0xD8FB24);
+        const auto* player = manager ? *reinterpret_cast<const BYTE* const*>(manager + 0x3570) : nullptr;
+        const auto* actor = player ? *reinterpret_cast<const BYTE* const*>(player + 0x48) : nullptr;
+        if (!actor || *reinterpret_cast<const BYTE* const*>(actor) != image + 0xAB881C ||
+            !actor[0x728] || !(*reinterpret_cast<const float*>(actor + 0xE8) > 0))
+            return nullptr;
+        using Vehicle = const BYTE*(__thiscall*)(const BYTE*);
+        const auto* car = reinterpret_cast<Vehicle>(image + 0x2962E0)(actor);
+        if (!car)
+            return nullptr;
+        const auto* type = *reinterpret_cast<const BYTE* const*>(car);
+        if (type != image + 0xABFF64 && type != image + 0xABFB04)
+            return nullptr;
+        const auto* seat = *reinterpret_cast<const BYTE* const*>(car + 0x180);
+        if (!seat || *reinterpret_cast<const BYTE* const*>(seat + 0xC0) != actor + 0xF0)
+            return nullptr;
+        position = *reinterpret_cast<const world::Point*>(car + 0x318);
+        return car;
+    } __except (EXCEPTION_EXECUTE_HANDLER) {
+        return nullptr;
+    }
+}
+
+unsigned Limit()
+{
+    return 180000 - std::min(wins, 4u) * 15000;
+}
+
+void TrialTick(bool pressed)
+{
+    const auto now = GetTickCount64();
+    world::Point position{};
+    const auto* car = CircuitCar(position);
+    const int gate = car ? world::NearestGate(course, position) : -1;
+    if (pending && (now > pendingUntil || !car || Play(pending) != Result::Busy))
+        pending = 0;
+    if (!raceCar) {
+        if (gate >= 0 && !atCircuit)
+            jc2::ShowToast(("Time Trial  Ctrl+F" + std::to_string(hotkey - VK_F1 + 1)).c_str());
+        atCircuit = gate >= 0;
+        if (!pressed || gate < 0)
+            return;
+        raceCar = car;
+        lap = {gate};
+        lastTick = now;
+        pending = 1404 + std::min(wins, 4u);
+        pendingUntil = now + 5000;
+        jc2::ShowToast(("Beat " + std::to_string(Limit() / 1000) + " s").c_str());
+        jc2::logging::Write(logPath.c_str(), "Motor Club time trial started.");
+        return;
+    }
+    if (pressed || car != raceCar) {
+        raceCar = nullptr;
+        pending = 0;
+        jc2::ShowToast("Trial Cancelled");
+        return;
+    }
+    const auto before = std::abs(lap.progress);
+    const auto result = lap.Update(gate, static_cast<unsigned>(now - lastTick), Limit());
+    lastTick = now;
+    if (result == world::Lap::Running) {
+        const auto progress = std::abs(lap.progress);
+        if (progress / 10 > before / 10)
+            jc2::ShowToast((std::to_string(progress * 2) + "%   " +
+                std::to_string((Limit() - lap.elapsed) / 1000) + " s left").c_str());
+        return;
+    }
+    raceCar = nullptr;
+    if (result == world::Lap::Finished) {
+        char text[64];
+        std::snprintf(text, sizeof(text), "Lap Complete  %.2f s", lap.elapsed / 1000.0);
+        jc2::ShowToast(text);
+        jc2::logging::Write(logPath.c_str(), text);
+        pending = wins < 5 ? 5178 + wins : 1412;
+        ++wins;
+    } else {
+        jc2::ShowToast(result == world::Lap::Expired ? "Time Up" : "Off Course", false);
+        pending = 5183 + attempts++ % 3;
+    }
+    pendingUntil = now + 6000;
 }
 
 bool __cdecl Watch(const MSG* message)
 {
+    if (trial) {
+        if (!jc2::ReadGameplayState(image).Active()) {
+            lastTick = GetTickCount64();
+            return true;
+        }
+        if (!message)
+            TrialTick(false);
+        else if (message->message == WM_KEYDOWN && message->wParam == hotkey &&
+            !(message->lParam & (1L << 30)) && (GetKeyState(VK_CONTROL) & 0x8000))
+            TrialTick(true);
+        return true;
+    }
     if (!message) {
         if (jc2::ReadGameplayState(image).Active()) {
             const bool inside = AtCircuit(atCircuit ? 500.0f : 400.0f);
@@ -178,7 +296,8 @@ bool __cdecl Watch(const MSG* message)
 
 void world::ScheduleDemonicaIntro(const std::filesystem::path& game, const std::filesystem::path& ini, std::ostream& log)
 {
-    if (!GetPrivateProfileIntW(L"World", L"DemonicaIntro", 1, ini.c_str()))
+    const auto mode = GetPrivateProfileIntW(L"World", L"DemonicaIntro", 1, ini.c_str());
+    if (!mode)
         return;
 
     image = SteamImage();
@@ -188,6 +307,15 @@ void world::ScheduleDemonicaIntro(const std::filesystem::path& game, const std::
     }
     if (log)
         logPath = game / L"JC2CutContentWorld.log";
+    if (mode == 2) {
+        try {
+            course = ReadCircuit(game / L"archives_win32");
+            trial = true;
+        } catch (const std::exception& error) {
+            log << "Motor Club time trial skipped. " << error.what() << '\n';
+            return;
+        }
+    }
     banks = game / L"sound" / L"fmod";
     const auto number = GetPrivateProfileIntW(L"World", L"IntroKey", 8, ini.c_str());
     hotkey = VK_F1 + (number >= 1 && number <= 12 ? number : 8) - 1;
