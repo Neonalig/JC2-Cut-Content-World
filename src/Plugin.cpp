@@ -24,7 +24,6 @@ struct Feature {
 
 constexpr std::array features{
     Feature{L"AirportCrew", "Airport Crew", world::airportBundle, 1, world::HasAirportCrew, world::ComposeAirport},
-    Feature{L"DemonicaRacer", "Demonica Racer", world::raceBundle, 1, world::HasDemonica, world::ComposeDemonica},
     Feature{L"ColonelMerdeka", "Colonel Merdeka", world::localisedText, 0, nullptr, world::ComposeColonel},
 };
 
@@ -47,7 +46,7 @@ void RemoveGenerated(const fs::path& file)
         fs::remove(file);
 }
 
-void Prepare(const fs::path& game, const fs::path& ini, const Feature& feature, std::ostream& log)
+void Prepare(const fs::path& game, const Feature& feature, std::ostream& log)
 {
     const auto dropzone = game / L"dropzone";
     const auto generated = dropzone / generatedFolder;
@@ -59,7 +58,7 @@ void Prepare(const fs::path& game, const fs::path& ini, const Feature& feature, 
         CheckPath(generated);
         CheckPath(output);
         CheckPath(staging);
-        if (!GetPrivateProfileIntW(L"World", feature.setting, feature.enabled, ini.c_str())) {
+        if (!feature.enabled) {
             RemoveGenerated(output);
             log << feature.label << " is disabled.\n";
             return;
@@ -113,8 +112,21 @@ void Load(const fs::path& game)
     std::ofstream log;
     if (GetPrivateProfileIntW(L"World", L"Logging", 1, ini.c_str()))
         log.open(game / L"JC2CutContentWorld.log", std::ios::trunc);
-    for (const auto& feature : features)
-        Prepare(game, ini, feature, log);
+    for (auto feature : features) {
+        feature.enabled = GetPrivateProfileIntW(L"World", feature.setting, feature.enabled, ini.c_str()) != 0;
+        Prepare(game, feature, log);
+    }
+    const bool racer = GetPrivateProfileIntW(L"World", L"DemonicaRacer", 1, ini.c_str()) != 0;
+    const bool taxi = GetPrivateProfileIntW(L"World", L"TaxiTest", 0, ini.c_str()) != 0;
+    Feature circuit{nullptr, "Demonica Racer", world::raceBundle, racer, world::HasDemonica, world::ComposeDemonica};
+    if (taxi) {
+        circuit.label = racer ? "Demonica Racer and Taxi Test" : "Taxi Test";
+        circuit.enabled = true;
+        circuit.validate = racer ? world::HasDemonica : nullptr;
+        circuit.compose = racer ? +[](const fs::path& archives) { return world::ComposeTaxiTest(archives, true); }
+                                : +[](const fs::path& archives) { return world::ComposeTaxiTest(archives, false); };
+    }
+    Prepare(game, circuit, log);
     world::ScheduleDemonicaIntro(game, ini, log);
 }
 

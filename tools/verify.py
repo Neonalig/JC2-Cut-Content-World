@@ -73,6 +73,24 @@ def verify_racer(archives, output):
     print(f"Demonica verified on the stock racing route with {len(original) - 1} preserved archive members.")
 
 
+def verify_taxi(baseline, output):
+    previous = b"vehicles\\lave\\lave.v025_sportcar.ee"
+    taxi = b"vehicles\\lave\\lave.v005_tuktuk_taxi.ee"
+    offset = 0xC61E2
+    name = "18x22.nl.blo"
+    updated = SARC_MEMBERS(output.read_bytes())
+    require(baseline.keys() == updated.keys(), "Taxi test changed the archive directory")
+    require([key for key in baseline if baseline[key] != updated[key]] == [name],
+            "Taxi test changed another archive member")
+    require(unpack_from("<H", baseline[name], offset)[0] == len(previous) and
+            baseline[name][offset + 2:offset + 2 + len(previous)] == previous,
+            "Missing first Titus ZJ")
+    replacement = pack("<H", len(taxi)) + taxi
+    expected = baseline[name][:offset] + replacement + baseline[name][offset + 2 + len(previous):]
+    require(updated[name] == expected, "Taxi test changed the spawn transform, AI or another object")
+    print("Rickshaw verified in the first occupied racing spawn.")
+
+
 def verify_colonel(archives, output):
     original = read_stock(archives, "pc4", 0xB14CA1A8).splitlines(keepends=True)
     patched = output.read_bytes().splitlines(keepends=True)
@@ -128,10 +146,14 @@ if __name__ == "__main__":
     parser.add_argument("stage", type=Path)
     parser.add_argument("airport", type=Path)
     parser.add_argument("demonica", type=Path)
+    parser.add_argument("taxi", type=Path)
+    parser.add_argument("racer_taxi", type=Path)
     parser.add_argument("colonel", type=Path)
     args = parser.parse_args()
     verify_cell(args.archives, args.airport)
     verify_racer(args.archives, args.demonica)
+    verify_taxi(SARC_MEMBERS(read_stock(args.archives, "pc2", 0x982B2FB9)), args.taxi)
+    verify_taxi(SARC_MEMBERS(args.demonica.read_bytes()), args.racer_taxi)
     verify_colonel(args.archives, args.colonel)
     verify_registry(read_stock(args.archives, "pc0", 0x79244688),
                     (args.stage / "fomod/Options/Vanilla/spawnsettings.bin").read_bytes())

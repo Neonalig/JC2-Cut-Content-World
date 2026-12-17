@@ -24,6 +24,7 @@ bool HasDemonica(ByteView registry);
 Bytes RegisterAirportCrew(ByteView input);
 Bytes ComposeAirport(const std::filesystem::path& archives);
 Bytes ComposeDemonica(const std::filesystem::path& archives);
+Bytes ComposeTaxiTest(const std::filesystem::path& archives, bool demonicaRacer);
 Bytes ComposeColonel(const std::filesystem::path& archives);
 
 }

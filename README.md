@@ -4,6 +4,8 @@ Airport Crew restores two pilot models and two flight attendant models from the 
 
 Demonica Racer assigns Demonica Roadhog to one Titus ZJ in the stock Bandar Selekeh race loop. The three-dimensional model and the AI team run on the installed game resources. The ambient race continues to use its original course and spawn rules.
 
+Taxi Test puts an occupied Tuk-Tuk taxi in the first Bandar Selekeh racing slot. The test cab follows the stock route.
+
 Demonica Intro plays the stock race introduction from the installed dialogue bank at Bandar Selekeh. Asset Composition routes the clip through the mission dialogue mix.
 
 Colonel Merdeka restores the English name preserved in Colonel Lee's biography. The option changes three text fields for the same colonel.

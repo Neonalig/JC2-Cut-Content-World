@@ -190,6 +190,21 @@ Bytes RaceDriver(ByteView data)
     return result;
 }
 
+Bytes TaxiDriver(ByteView data)
+{
+    constexpr std::size_t vehicle = 0xC61E2, transform = 0xC625F;
+    constexpr std::string_view original = "vehicles\\lave\\lave.v025_sportcar.ee";
+    constexpr std::string_view taxi = "vehicles\\lave\\lave.v005_tuktuk_taxi.ee";
+    jc2::Require(jc2::U32(data, vehicle - 5) == 0xFA726895 && TextAt(data, vehicle) == original &&
+        TextAt(data, 0xC6041) == "aipath_mantorp" && TextAt(data, 0xC60ED) == "vfspasx1.aiteam" &&
+        jc2::U32(data, transform - 5) == 0x6CA6D4B9,
+        "Bandar Selekeh test car differs from Steam 1.0.0.2");
+    Bytes result(data.begin(), data.begin() + vehicle);
+    AppendText(result, taxi);
+    jc2::Append(result, data.subspan(vehicle + 2 + original.size()));
+    return result;
+}
+
 Bytes ComposeLocation(const std::filesystem::path& archives, const wchar_t* table, std::uint32_t hash,
     std::string_view objectFile, Bytes (*edit)(ByteView))
 {
@@ -294,6 +309,16 @@ Bytes ComposeDemonica(const std::filesystem::path& archives)
 {
     StockAsset(archives, L"pc0.tab", demonica.bundleHash);
     return ComposeLocation(archives, L"pc2.tab", 0x982B2FB9, "18x22.nl.blo", RaceDriver);
+}
+
+Bytes ComposeTaxiTest(const std::filesystem::path& archives, bool demonicaRacer)
+{
+    StockAsset(archives, L"pc1.tab", 0xCCF130E5);
+    if (!demonicaRacer)
+        return ComposeLocation(archives, L"pc2.tab", 0x982B2FB9, "18x22.nl.blo", TaxiDriver);
+    StockAsset(archives, L"pc0.tab", demonica.bundleHash);
+    return ComposeLocation(archives, L"pc2.tab", 0x982B2FB9, "18x22.nl.blo",
+        [](ByteView cell) { return TaxiDriver(RaceDriver(cell)); });
 }
 
 Bytes ComposeColonel(const std::filesystem::path& archives)
