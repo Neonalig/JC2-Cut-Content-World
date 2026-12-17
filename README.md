@@ -23,3 +23,9 @@ Run Build-Preview.ps1 with the Steam game directory as Game, the exact Enhanced 
 The build checks both input registries, the two location bundles, and the text table against their baselines. It verifies that only the new registry references, airport assignments, one driver model, and three English name fields differ.
 
 The built-in Improved AI option targets the Enhanced Edition registry listed in INSTALL.md. For a different registry, run the build with that file and select Improved AI in the resulting local package.
+
+## Retail assets still under investigation
+
+- **Cargo ship.** The wiki points to a small vessel in early footage at 6:15. The retail filename index and mesh search identified the released harbor freighters, desert wreck and drivable barges. The early vessel still needs a matching retail model and collision bundle. [Wiki reference](https://justcause.fandom.com/wiki/Cargo_ships_in_Panau) [Footage reference](https://www.youtube.com/watch?v=LRDp9eBZr6w&t=375s)
+- **Faction missions.** Eleven mission fragments survive under `sequences\unknown` without retail mission registry entries. `f3m03` retains Mad General's Backyard props and dialogue, plus an intro reference with no matching sequence archive. `f3m01` references `placeholder.seq`. A safe restoration needs the original start, progression and cleanup events.
+- **Kejahatan campaign.** Five race cinematics survive in the stock cutscene registry and sequence archives. The retail mission registry contains no Kejahatan campaign or start trigger for those cinematics. The ambient race and Demonica's voiced introduction have separate options above.
