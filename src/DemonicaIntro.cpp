@@ -1,4 +1,5 @@
 #include "DemonicaIntro.h"
+#include "SteamBuild.h"
 #include "JC2Audio.h"
 #include "JC2Gameplay.h"
 #include "JC2Logging.h"
@@ -180,16 +181,8 @@ void world::ScheduleDemonicaIntro(const std::filesystem::path& game, const std::
     if (!GetPrivateProfileIntW(L"World", L"DemonicaIntro", 1, ini.c_str()))
         return;
 
-    image = reinterpret_cast<const BYTE*>(GetModuleHandleW(nullptr));
-    const auto* dos = reinterpret_cast<const IMAGE_DOS_HEADER*>(image);
-    if (!dos || dos->e_magic != IMAGE_DOS_SIGNATURE || dos->e_lfanew < static_cast<LONG>(sizeof(*dos)) ||
-        dos->e_lfanew > 0x1000 - static_cast<LONG>(sizeof(IMAGE_NT_HEADERS32))) {
-        log << "Demonica Intro skipped. The executable header is unrecognized.\n";
-        return;
-    }
-    const auto* nt = reinterpret_cast<const IMAGE_NT_HEADERS32*>(image + dos->e_lfanew);
-    if (nt->Signature != IMAGE_NT_SIGNATURE || nt->FileHeader.Machine != IMAGE_FILE_MACHINE_I386 ||
-        nt->FileHeader.TimeDateStamp != 0x4C1B5791 || nt->OptionalHeader.SizeOfImage != 0x10D2000) {
+    image = SteamImage();
+    if (!image) {
         log << "Demonica Intro skipped. The executable version is unrecognized.\n";
         return;
     }

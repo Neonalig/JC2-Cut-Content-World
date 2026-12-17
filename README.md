@@ -8,6 +8,8 @@ Taxi Test puts an occupied Tuk-Tuk taxi in the first Bandar Selekeh racing slot.
 
 Challenge 32 adds a start flag and map icon at the original mission restart position. The race uses the shipped challenge script, vehicle, checkpoint route and mission registry entry.
 
+3D Seagulls renders nearby ambient seagulls with the original rigid body and wing assets. The stock flock controller supplies position, direction and flap phase.
+
 Demonica Intro plays the stock race introduction from the installed dialogue bank at Bandar Selekeh. Asset Composition routes the clip through the mission dialogue mix.
 
 Colonel Merdeka restores the English name preserved in Colonel Lee's biography. The option changes three text fields for the same colonel.

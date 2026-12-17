@@ -14,9 +14,11 @@ Requires Just Cause 2 Steam 1.0.0.2 and an ASI loader that calls InitializeASI.
 
 **Challenge 32** adds a start flag near **23995, 13474** in the mountains. The retail mission registry links the race to **Rocket Science** at Gunung Gila Pangkat Facility. Complete that stronghold if the flag stays locked. Check the flag, mission start, first gate, restart and completion. The challenge uses the original title, 19 checkpoints and reward settings. The option skips installation when a loose world, map icon or Challenge 32 start override is present.
 
+**3D Seagulls** requires Asset Composition. Watch a coastal flock from within 90 metres. Check that the body and both wings follow the same bird through turns, and watch the transition to distant sprites. Enhanced Edition's wildlife settings apply normally.
+
 **Colonel Ken Merdeka** uses the early name in the English PDA title, biography, and assassination notification. Check the colonel at Pulau Ombak Ribut. This option skips the patch when another loose localization override is installed.
 
-Set AirportCrew, DemonicaRacer, TaxiTest, DemonicaIntro, Challenge32 or ColonelMerdeka to 0 in JC2CutContentWorld.ini with the game closed to disable a feature on the next launch. Reinstall in Vortex to change the selected spawn settings. When uninstalling, remove the mod's JC2CutContentWorld-generated folder in dropzone if it remains.
+Set AirportCrew, DemonicaRacer, TaxiTest, DemonicaIntro, Challenge32, Seagulls3D or ColonelMerdeka to 0 in JC2CutContentWorld.ini with the game closed to disable a feature on the next launch. Reinstall in Vortex to change the selected spawn settings. When uninstalling, remove the mod's JC2CutContentWorld-generated folder in dropzone if it remains.
 
 The prebuilt Improved AI option uses the Enhanced Edition spawn settings with SHA-256 9e3617a224096ed37797434c77f79662b0dadfb4d114332384a93a9f3e92157. For Panau Police or any other spawn settings, build the preview with that file as the baseline before installing.
 

@@ -7,8 +7,8 @@ const { author } = require(path.join(extension, 'info.json'));
 const info = {
   author,
   category: 'Gameplay',
-  description: 'Restore Challenge 32, the airport crew, Demonica Roadhog and Colonel Ken Merdeka.',
-  version: '0.5.0-preview',
+  description: 'Restore 3D seagulls, Challenge 32, the airport crew, Demonica Roadhog and Colonel Ken Merdeka.',
+  version: '0.6.0-preview',
 };
 
 const cover = 'fomod\\cover.png';
@@ -59,6 +59,11 @@ const steps = page('World', 'Airport Crew', variants.map(([name, , type], index)
     option('Retail Challenges (recommended)', 'Keep the original challenge list.', 'Recommended', flag('Challenge', 0)),
     option('Challenge 32', 'Add a start flag for the cut 19-checkpoint mountain race.', 'Optional', flag('Challenge', 1)),
   ]) +
+  page('Wildlife', 'Seagull Models', [
+    option('Retail Seagulls (recommended)', 'Use the current seagull renderer.', 'Recommended', flag('Seagulls', 0)),
+    option('3D Seagulls', 'Render nearby coastal seagulls with their stock body and wing meshes. Requires Asset Composition.',
+      'Optional', flag('Seagulls', 1)),
+  ]) +
   page('Colonels', 'Colonel Merdeka', [
     option('Colonel Relutzu (recommended)', 'Use the original retail name.', 'Recommended', flag('Colonel', 0)),
     option('Colonel Ken Merdeka', 'Use the early name in the English PDA and assassination notification.',
@@ -69,24 +74,25 @@ const steps = page('World', 'Airport Crew', variants.map(([name, , type], index)
     option('Disabled', 'Available in release builds.', 'NotUsable'),
   ]);
 fs.copyFileSync(path.join(repo, 'artwork', 'cover.png'), path.join(stage, 'fomod', 'cover.png'));
-function profile(files, crew, racer, taxi, intro, challenge, colonel) {
-  const source = crew === 0 && racer === 1 && taxi === 0 && intro === 1 && challenge === 0 && colonel === 0 ? ini :
-    'fomod\\Options\\World-' + [crew, racer, taxi, intro, challenge, colonel].join('-') + '.ini';
+function profile(files, crew, racer, taxi, intro, challenge, seagulls, colonel) {
+  const selections = [crew, racer, taxi, intro, challenge, seagulls, colonel].join('-');
+  const source = selections === '0-1-0-1-0-0-0' ? ini : 'fomod\\Options\\World-' + selections + '.ini';
   if (source !== ini) {
     fs.writeFileSync(path.join(stage, source.replaceAll('\\', path.sep)), '[World]\nAirportCrew=' +
       Number(crew !== 2) + '\nDemonicaRacer=' + racer + '\nTaxiTest=' + taxi + '\nDemonicaIntro=' + intro +
-      '\nIntroKey=8\nChallenge32=' + challenge + '\nColonelMerdeka=' + colonel + '\nLogging=1\n');
+      '\nIntroKey=8\nChallenge32=' + challenge + '\nSeagulls3D=' + seagulls +
+      '\nColonelMerdeka=' + colonel + '\nLogging=1\n');
   }
   return '<pattern><dependencies operator="And"><flagDependency flag="Crew" value="' + crew +
     '"/><flagDependency flag="Racer" value="' + racer + '"/><flagDependency flag="Taxi" value="' +
     taxi + '"/><flagDependency flag="Intro" value="' + intro +
-    '"/><flagDependency flag="Challenge" value="' + challenge + '"/><flagDependency flag="Colonel" value="' +
-    colonel + '"/></dependencies><files>' +
+    '"/><flagDependency flag="Challenge" value="' + challenge + '"/><flagDependency flag="Seagulls" value="' +
+    seagulls + '"/><flagDependency flag="Colonel" value="' + colonel + '"/></dependencies><files>' +
     files + file(source, ini) + '</files></pattern>';
 }
 const settings = variants.flatMap(([, , , files], crew) => [1, 0].flatMap(racer => [0, 1].flatMap(taxi =>
-  [1, 0].flatMap(intro => [0, 1].flatMap(challenge => [0, 1].map(colonel =>
-    profile(files, crew, racer, taxi, intro, challenge, colonel))))))).join('\n');
+  [1, 0].flatMap(intro => [0, 1].flatMap(challenge => [0, 1].flatMap(seagulls => [0, 1].map(colonel =>
+    profile(files, crew, racer, taxi, intro, challenge, seagulls, colonel)))))))).join('\n');
 writePackage(stage, 'Cut Content World',
   '<requiredInstallFiles>' + file(plugin) + file(install) + '</requiredInstallFiles>' +
   '<installSteps order="Explicit">' + steps + '</installSteps>' +

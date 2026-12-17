@@ -161,6 +161,44 @@ def verify_challenge(archives, output):
     print("Challenge 32 verified with one employer, one world region and one map icon.")
 
 
+def verify_seagulls(archives, executable):
+    general = SARC_MEMBERS(read_stock(archives, "pc0", 0xFC60DCC1))
+    require(general["seagull_dif.dds"].startswith(b"DDS "), "Missing the original seagull texture")
+    bounds = []
+    for part in ("body", "leftwing", "rightwing"):
+        stem = f"seagull_lod1-{part}"
+        model = general[stem + ".rbm"]
+        require(model.startswith(b"\x05\x00\x00\x00RBMDL") and
+                unpack_from("<II", model, 45) == (1, 0xD5D78AE0) and
+                b"seagull_dif.dds" in model and stem.encode() in general[f"seagull-{part}.lod"].lower(),
+                f"Missing the original seagull {part} render block")
+        bounds.append(unpack_from("<6f", model, 21))
+    body, left, right = bounds
+    require(body[0] < 0 < body[3] < 0.1 and left[3] > 0.45 and right[0] < -0.45,
+            "Seagull model axes differ from the wing transforms")
+    creatures = read_stock(archives, "pc0", 0x0E4FFCD3)
+    gull = creatures.index(pack("<I", 0x3C8ACCA2))
+    require(pack("<IBi", 0x207377C3, 1, 0) in creatures[gull:gull + 100],
+            "Native seagull sprite index changed")
+
+    image = executable.read_bytes()
+    nt = unpack_from("<I", image, 0x3C)[0]
+    sections = unpack_from("<H", image, nt + 6)[0]
+    table = nt + 24 + unpack_from("<H", image, nt + 20)[0]
+    call = 0x200EB7
+    for index in range(sections):
+        offset = table + index * 40
+        virtual, size, raw = unpack_from("<III", image, offset + 12)
+        if virtual <= call < virtual + size:
+            at = raw + call - virtual
+            require(image[at] == 0xE8 and call + 5 + unpack_from("<i", image, at + 1)[0] == 0x2D0BA0,
+                    "Native bird render call does not match Steam")
+            break
+    else:
+        raise ValueError("Native bird render call is outside the executable sections")
+    print("Verified the three stock seagull meshes, sprite index and native render call.")
+
+
 def verify_registry(original, patched):
     signature = b"\x87\x76\x1f\xee\x01\x04\x00"
     start = patched.index(signature) + len(signature)
@@ -202,6 +240,7 @@ if __name__ == "__main__":
     parser.add_argument("racer_taxi", type=Path)
     parser.add_argument("colonel", type=Path)
     parser.add_argument("challenge", type=Path)
+    parser.add_argument("executable", type=Path)
     args = parser.parse_args()
     verify_cell(args.archives, args.airport)
     verify_racer(args.archives, args.demonica)
@@ -209,6 +248,7 @@ if __name__ == "__main__":
     verify_taxi(SARC_MEMBERS(args.demonica.read_bytes()), args.racer_taxi)
     verify_colonel(args.archives, args.colonel)
     verify_challenge(args.archives, args.challenge)
+    verify_seagulls(args.archives, args.executable)
     verify_registry(read_stock(args.archives, "pc0", 0x79244688),
                     (args.stage / "fomod/Options/Vanilla/spawnsettings.bin").read_bytes())
     verify_registry(args.enhanced.read_bytes(),

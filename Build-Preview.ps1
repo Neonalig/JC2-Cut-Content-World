@@ -13,9 +13,9 @@ $enhanced = (Resolve-Path -LiteralPath $EnhancedSpawnSettings).Path
 $zlib = (Resolve-Path -LiteralPath $Zlib).Path
 $archives = Join-Path $game 'archives_win32'
 $build = Join-Path $repo 'build/win32'
-$stage = Join-Path $repo 'build/preview-0.5.0'
+$stage = Join-Path $repo 'build/preview-0.6.0'
 $extension = Join-Path (Split-Path $repo) 'Vortex Extension'
-$release = Join-Path $repo 'releases/JC2-Cut-Content-World-0.5.0-preview.zip'
+$release = Join-Path $repo 'releases/JC2-Cut-Content-World-0.6.0-preview.zip'
 
 if (Test-Path -LiteralPath $release) {
     throw 'This preview version already has an archive.'
@@ -45,7 +45,8 @@ $challenge = Join-Path $repo 'build/test-challenge32'
 & $tool demonica-taxi $archives $racerTaxi
 & $tool colonel $archives $colonel
 & $tool challenge32 $archives $challenge
-python "$repo/tools/verify.py" $archives $enhanced $stage $airport $demonica $taxi $racerTaxi $colonel $challenge
+python "$repo/tools/verify.py" $archives $enhanced $stage $airport $demonica $taxi $racerTaxi $colonel $challenge "$game/JustCause2.exe"
+& "$build/Release/SeagullProbe.exe"
 $probe = Join-Path $build 'Release/IntroProbe.exe'
 foreach ($language in 'eng', 'fre', 'ger', 'ita', 'rus', 'spa') {
     & $probe "$game/fmodex.dll" "$game/sound/fmod/Dialog_Mission Specific_${language}.fsb"
@@ -53,7 +54,7 @@ foreach ($language in 'eng', 'fre', 'ger', 'ita', 'rus', 'spa') {
 node "$repo/tools/fomod.cjs" $stage $repo $extension
 
 New-Item -ItemType Directory -Force -Path (Split-Path $release) | Out-Null
-$preview = Join-Path $repo 'build/JC2-Cut-Content-World-0.5.0-preview.zip'
+$preview = Join-Path $repo 'build/JC2-Cut-Content-World-0.6.0-preview.zip'
 Compress-Archive -Path "$stage/*" -DestinationPath $preview -Force
 $validation = @{ Archive = $preview; Unified = $true }
 if ($Schema) {
