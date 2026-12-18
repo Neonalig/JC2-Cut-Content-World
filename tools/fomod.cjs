@@ -83,7 +83,7 @@ function profile(files, crew, racer, intro, challenge, seagulls, colonel) {
   if (source !== ini) {
     fs.writeFileSync(path.join(stage, source.replaceAll('\\', path.sep)), '[World]\nAirportCrew=' +
       Number(crew !== 2) + '\nDemonicaRacer=' + racer + '\nDemonicaIntro=' + intro +
-      '\nIntroKey=8\nChallenge32=' + challenge + '\nSeagulls3D=' + seagulls +
+      '\nMotorClubKey=119\nChallenge32=' + challenge + '\nSeagulls3D=' + seagulls +
       '\nColonelMerdeka=' + colonel + '\nLogging=1\n');
   }
   return '<pattern><dependencies operator="And"><flagDependency flag="Crew" value="' + crew +

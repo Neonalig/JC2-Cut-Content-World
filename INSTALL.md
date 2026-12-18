@@ -1,6 +1,6 @@
 # Cut Content World
 
-Requires Asset Composition 0.9.5 or later. Enable the ZIP in Vortex and deploy. Configure world features in the in-game Mods menu and restart JC2. The mod generates the stock spawn registry and world changes from the installed game. Compatible loose spawn registries are composed from the installed file at startup.
+Requires Asset Composition 0.10.0 or later. Enable the ZIP in Vortex and deploy. Configure world features in the in-game Mods menu and restart JC2. The mod generates the stock spawn registry and world changes from the installed game. Compatible loose spawn registries are composed from the installed file at startup.
 
 ## Playtest
 
@@ -16,13 +16,15 @@ Requires Asset Composition 0.9.5 or later. Enable the ZIP in Vortex and deploy. 
 
 **3D Seagulls** requires Asset Composition. Watch a coastal flock from within 90 metres. Check that the body and both wings follow the same bird through turns, and watch the transition to distant sprites. Enhanced Edition's wildlife settings apply normally.
 
-**Colonel Ken Merdeka** uses the early name in the English PDA title, biography, and assassination notification. Check the colonel at Pulau Ombak Ribut. This option skips the patch when another loose localization override is installed.
+**Colonel Ken Merdeka** is the original name of Colonel Relutzu, still referenced in Colonel Lee's PDA entry. The option uses it in the English PDA title, biography, and assassination notification. Check the colonel at Pulau Ombak Ribut. This option skips the patch when another loose localization override is installed.
+
+**Kenwall Climate Paint** needs Cut Content Vehicles with Kenwall Paint set to Dynamic Paint. Turn on Diagnostic Logging. Find Kenwall fire trucks in the snowy mountains, the desert and the jungle. Snow trucks should be mostly grey, desert trucks mostly yellow, and jungle trucks either. Share the Kenwall lines from JC2CutContentWorld.log, including any line saying the climate paint was skipped.
 
 When uninstalling, remove the mod's JC2CutContentWorld-generated folder in dropzone if it remains.
 
 ## Motor Club Time Trial
 
-Motor Club Time Trial is preselected under Race Dialogue (DemonicaIntro=2). IntroKey selects the trial function key (1-12). Requires Asset Composition 0.9.5 or later. Drive onto the Bandar Selekeh circuit near X9159 Y11700 in free roam. Press Ctrl+F8 to start or cancel. Follow the circuit in either direction and return to your starting section. Leaving the road for 3.5 seconds, skipping sections or changing cars ends the run.
+Motor Club Time Trial is preselected under Race Dialogue (DemonicaIntro=2). Motor Club Key sets the trial key, held with Ctrl. The default is F8. Requires Asset Composition 0.9.5 or later. Drive onto the Bandar Selekeh circuit near X9159 Y11700 in free roam. Press Ctrl+F8 to start or cancel, or Ctrl with the key set in Motor Club Key. Rebind the key in the Mods menu and check that the toast shows the new key. Follow the circuit in either direction and return to your starting section. Leaving the road for 3.5 seconds, skipping sections or changing cars ends the run.
 
 The time trial uses the original AI path and Demonica's localized race recordings. The new time limits start at 180 seconds and fall by 15 seconds per win to 120 seconds. Progress lasts for the current session. The trial awards no money or campaign progress.
 

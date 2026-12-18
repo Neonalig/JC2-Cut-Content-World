@@ -11,7 +11,9 @@ Challenge 32 adds a start flag and map icon at the original mission restart posi
 
 Demonica introduces the Motor Club once per session on your first visit on foot to the Bandar Selekeh track in free roam without active heat. Caution is fine. Asset Composition routes the clip through the mission dialogue mix.
 
-Colonel Merdeka restores the English name preserved in Colonel Lee's biography. The option changes three text fields for the same colonel.
+Colonel Merdeka restores the original name of Colonel Relutzu, preserved in Colonel Lee's biography. The option changes three text fields for the same colonel.
+
+Kenwall Climate Paint applies to Cut Content Vehicles' Dynamic Paint. A Kenwall spawned in snow uses the military arctic palette and one in desert uses the desert palette, with a 15% swap. Elsewhere the truck keeps its grey and yellow palette. The climate comes from the stock climate map at the player's position.
 
 On startup the plugin checks the paperdoll registrations and composes each enabled asset from the player's local game archives.
 
@@ -29,7 +31,7 @@ Compatible loose spawn registries are composed locally, preserving their existin
 
 ## Motor Club Time Trial
 
-Select Motor Club Time Trial under Race Dialogue or set DemonicaIntro=2. Requires Asset Composition 0.7.24 or later. Drive onto the Bandar Selekeh circuit near X9159 Y11700 in free roam. Press Ctrl+F8 to start or cancel. Follow the circuit in either direction and return to your starting section. Leaving the road for 3.5 seconds, skipping sections or changing cars ends the run.
+Select Motor Club Time Trial under Race Dialogue or set DemonicaIntro=2. Requires Asset Composition 0.7.24 or later. Drive onto the Bandar Selekeh circuit near X9159 Y11700 in free roam. Press Ctrl and the Motor Club Key (F8 by default) to start or cancel. Follow the circuit in either direction and return to your starting section. Leaving the road for 3.5 seconds, skipping sections or changing cars ends the run.
 
 The time trial uses the original AI path and Demonica's localized race recordings. The new time limits start at 180 seconds and fall by 15 seconds per win to 120 seconds. Progress lasts for the current session. The trial awards no money or campaign progress.
 

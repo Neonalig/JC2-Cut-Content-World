@@ -3,6 +3,7 @@
 #include "WorldAssets.h"
 #include "DemonicaIntro.h"
 #include "Seagulls.h"
+#include "KenwallPaint.h"
 
 #include <Windows.h>
 
@@ -240,6 +241,7 @@ void Load(const fs::path& game)
     PrepareChallenge32(game, GetPrivateProfileIntW(L"World", L"Challenge32", 1, ini.c_str()) != 0, log);
     world::ScheduleDemonicaIntro(game, ini, log);
     world::ScheduleSeagulls(game, ini, log);
+    world::ScheduleKenwallPaint(game, ini, log);
 }
 
 }

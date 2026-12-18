@@ -18,6 +18,7 @@ constexpr char introLabel[] = "CutContentWorld::DemonicaIntro";
 const BYTE* image;
 std::filesystem::path banks, logPath;
 unsigned hotkey;
+std::string hotkeyLabel;
 bool atCircuit;
 void* bankMixer;
 std::array<void*, 18> voiceBanks{};
@@ -166,6 +167,21 @@ Result Play(unsigned sampleId = 1403)
     return Result::Played;
 }
 
+std::string KeyLabel(unsigned key)
+{
+    auto scan = static_cast<LONG>(MapVirtualKeyW(key, MAPVK_VK_TO_VSC)) << 16;
+    switch (key) {
+    case VK_PRIOR: case VK_NEXT: case VK_END: case VK_HOME: case VK_LEFT: case VK_UP: case VK_RIGHT: case VK_DOWN:
+    case VK_INSERT: case VK_DELETE: case VK_DIVIDE: case VK_NUMLOCK: case VK_RCONTROL: case VK_RMENU:
+        scan |= 1 << 24;
+        break;
+    default:
+        break;
+    }
+    char name[64]{};
+    return "Ctrl+" + (GetKeyNameTextA(scan, name, sizeof(name)) > 0 ? std::string(name) : "Key " + std::to_string(key));
+}
+
 const BYTE* CircuitCar(world::Point& position)
 {
     __try {
@@ -210,7 +226,7 @@ void TrialTick(bool pressed)
         pending = 0;
     if (!raceCar) {
         if (gate >= 0 && !atCircuit)
-            jc2::ShowToast(("Time Trial  Ctrl+F" + std::to_string(hotkey - VK_F1 + 1)).c_str());
+            jc2::ShowToast(("Time Trial  " + hotkeyLabel).c_str());
         atCircuit = gate >= 0;
         if (!pressed || gate < 0)
             return;
@@ -298,8 +314,10 @@ void world::ScheduleDemonicaIntro(const std::filesystem::path& game, const std::
         return;
     }
     banks = game / L"sound" / L"fmod";
-    const auto number = GetPrivateProfileIntW(L"World", L"IntroKey", 8, ini.c_str());
-    hotkey = VK_F1 + (number >= 1 && number <= 12 ? number : 8) - 1;
+    const auto key = GetPrivateProfileIntW(L"World", L"MotorClubKey", VK_F8, ini.c_str());
+    hotkey = key > 0 && key < 0xFF && key != VK_CONTROL && key != VK_LCONTROL && key != VK_RCONTROL ? key : VK_F8;
+    hotkeyLabel = KeyLabel(hotkey);
+    log << "Motor Club key is " << hotkeyLabel << ".\n";
     if (!jc2::ScheduleStartup(introLabel, [] { return jc2::WatchWindow(introLabel, Watch, 250); }))
         log << "Demonica Intro skipped. Asset Composition is unavailable.\n";
 }
