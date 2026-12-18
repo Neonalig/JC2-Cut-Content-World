@@ -1,10 +1,9 @@
 #include "KenwallPaint.h"
 #include "SteamBuild.h"
 
-#include "JC2GameplayCall.h"
 #include "JC2Handlers.h"
 #include "JC2Logging.h"
-#include "JC2Window.h"
+#include "JC2Startup.h"
 
 #include <atomic>
 #include <cmath>
@@ -15,8 +14,11 @@
 
 namespace {
 
+// The only caller sits at 0x7C9D88, inside the 64 KB that JC2 checksums after a
+// resolution change and exits with 0x8000DEAD on a mismatch. Hook the entry instead.
 constexpr DWORD base = 0x400000, loadModel = 0x8CB720;
-constexpr DWORD sites[]{0x7C9D88 - base};
+constexpr BYTE stockEntry[8]{0x53, 0x8B, 0xDC, 0x83, 0xEC, 0x08, 0x83, 0xE4};
+constexpr size_t stolen = 6;
 constexpr char dynamicPalette[] = "vehicles\\palette\\kenwall.pal";
 constexpr unsigned maxLogLines = 200;
 
@@ -26,7 +28,8 @@ using ClimateAt = BYTE(__thiscall*)(const BYTE*, const float*);
 
 BYTE* image;
 std::filesystem::path logPath;
-jc2::GameplayCalls hook;
+std::atomic<bool> active;
+BYTE* trampoline;
 std::atomic<unsigned> logLines;
 
 template<class T>
@@ -98,22 +101,93 @@ bool __fastcall Load(void* loader, void*, BYTE* description, void* a, void* b, v
 {
     const jc2::HandlerScope handler("CutContentWorld::LoadKenwall");
     auto* palette = description ? description + 0x38 : nullptr;
-    if (hook.Active() && palette && IsDynamicPalette(palette)) {
+    if (active.load() && palette && IsDynamicPalette(palette)) {
         const auto climate = PlayerClimate();
         const auto* replacement = world::KenwallPalette(climate, Roll());
         if (replacement)
             (*At<const AssignString*>(0xD93264))(palette, replacement);
         Report(climate, replacement);
     }
-    return At<LoadModel>(loadModel)(loader, description, a, b, c, d, e);
+    return reinterpret_cast<LoadModel>(trampoline)(loader, description, a, b, c, d, e);
+}
+
+LONG64 EntryWord(bool hooked)
+{
+    LONG64 word;
+    std::memcpy(&word, stockEntry, sizeof(word));
+    if (hooked) {
+        auto* bytes = reinterpret_cast<BYTE*>(&word);
+        const auto jump = reinterpret_cast<DWORD>(&Load) - (reinterpret_cast<DWORD>(At<BYTE*>(loadModel)) + 5);
+        bytes[0] = 0xE9;
+        std::memcpy(bytes + 1, &jump, sizeof(jump));
+        bytes[5] = 0x90;
+    }
+    return word;
+}
+
+// Swap the first 8 bytes of the 16-byte aligned entry in one write.
+bool SetEntry(bool hooked)
+{
+    auto* entry = At<BYTE*>(loadModel);
+    DWORD old{};
+    if (!VirtualProtect(entry, sizeof(LONG64), PAGE_EXECUTE_READWRITE, &old))
+        return false;
+    const auto from = EntryWord(!hooked), to = EntryWord(hooked);
+    const bool changed = InterlockedCompareExchange64(reinterpret_cast<volatile LONG64*>(entry), to, from) == from;
+    FlushInstructionCache(GetCurrentProcess(), entry, sizeof(LONG64));
+    DWORD ignored{};
+    VirtualProtect(entry, sizeof(LONG64), old, &ignored);
+    return changed;
+}
+
+bool __cdecl Resume()
+{
+    if (active.load() || !SetEntry(true))
+        return false;
+    active.store(true);
+    return true;
+}
+
+bool __cdecl Suspend()
+{
+    if (!active.exchange(false))
+        return false;
+    const bool restored = SetEntry(false);
+    if (!restored)
+        jc2::logging::Write(logPath.c_str(), "Could not restore the stock vehicle model load entry.");
+    return restored;
+}
+
+bool CreateTrampoline()
+{
+    auto* entry = At<BYTE*>(loadModel);
+    if (std::memcmp(entry, stockEntry, sizeof(stockEntry)) != 0)
+        return false;
+    trampoline = static_cast<BYTE*>(VirtualAlloc(nullptr, 16, MEM_COMMIT | MEM_RESERVE, PAGE_EXECUTE_READWRITE));
+    if (!trampoline)
+        return false;
+    std::memcpy(trampoline, entry, stolen);
+    trampoline[stolen] = 0xE9;
+    const auto back = reinterpret_cast<DWORD>(entry + stolen) - reinterpret_cast<DWORD>(trampoline + stolen + 5);
+    std::memcpy(trampoline + stolen + 1, &back, sizeof(back));
+    FlushInstructionCache(GetCurrentProcess(), trampoline, 16);
+    return true;
 }
 
 bool __cdecl Install()
 {
-    const auto installed = hook.Resume(image, sites, loadModel - base, &Load);
-    jc2::logging::Write(logPath.c_str(), installed ? "Installed the Kenwall climate paint." :
-        "Kenwall climate paint skipped. The native vehicle model load call has changed.");
-    return installed;
+    if (!trampoline && !CreateTrampoline()) {
+        jc2::logging::Write(logPath.c_str(), "Kenwall climate paint skipped. The native vehicle model load entry has changed.");
+        return false;
+    }
+    if (!Resume())
+        return false;
+    if (!jc2::WatchGameplay("CutContentWorld::Kenwall", Suspend, Resume, logPath.c_str())) {
+        Suspend();
+        return false;
+    }
+    jc2::logging::Write(logPath.c_str(), "Installed the Kenwall climate paint.");
+    return true;
 }
 
 }
