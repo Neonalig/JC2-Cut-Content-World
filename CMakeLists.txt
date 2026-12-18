@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.21)
-project(JC2CutContentWorld VERSION 0.7.2 LANGUAGES CXX)
+project(JC2CutContentWorld VERSION 0.7.9 LANGUAGES CXX)
 
 if(NOT MSVC OR NOT CMAKE_SIZEOF_VOID_P EQUAL 4)
     message(FATAL_ERROR "Build with MSVC for Win32.")
@@ -36,5 +36,6 @@ target_compile_features(SeagullProbe PRIVATE cxx_std_20)
 target_compile_options(SeagullProbe PRIVATE /W4 /WX /permissive- /utf-8)
 
 install(TARGETS JC2CutContentWorld LIBRARY DESTINATION .)
-install(FILES JC2CutContentWorld.ini DESTINATION .)
-install(FILES INSTALL.md DESTINATION . RENAME JC2CutContentWorld-Install.md)
+
+include("${CMAKE_CURRENT_SOURCE_DIR}/../Asset Composition/sdk/JC2Settings.cmake")
+jc2_install_settings("${CMAKE_CURRENT_SOURCE_DIR}/jc2.cut-content-world.jc2settings.json")

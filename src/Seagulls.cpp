@@ -156,7 +156,7 @@ bool __cdecl Install()
 
 void world::ScheduleSeagulls(const std::filesystem::path& game, const std::filesystem::path& ini, std::ostream& log)
 {
-    if (!GetPrivateProfileIntW(L"World", L"Seagulls3D", 0, ini.c_str()))
+    if (!GetPrivateProfileIntW(L"World", L"Seagulls3D", 1, ini.c_str()))
         return;
     image = SteamImage();
     if (!image) {

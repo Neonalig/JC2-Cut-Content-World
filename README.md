@@ -17,11 +17,9 @@ On startup the plugin checks the paperdoll registrations and composes each enabl
 
 ## Build
 
-Run Build-Preview.ps1 with the Steam game directory as Game, the exact Enhanced Edition spawn settings file as EnhancedSpawnSettings, and the Win32 zlib static-md package directory as Zlib. The build uses MSVC for Win32, PowerShell 7, Python and Node.js. Use Schema to optionally validate against a local FOMOD 5 XML schema.
+Run the shared Vortex Extension build script for Cut Content World with the Steam game path. The package contains the ASI and settings descriptor. The plugin composes the stock registry, location bundles and text table from the installed game at startup.
 
-The build checks both input registries, the two location bundles, and the text table against their baselines. It verifies that only the new registry references, airport assignments, one driver model, and three English name fields differ.
-
-The built-in Improved AI option targets the Enhanced Edition registry listed in INSTALL.md. For a different registry, run the build with that file and select Improved AI in the resulting local package.
+Compatible loose spawn registries are composed locally, preserving their existing entries.
 
 ## Retail assets still under investigation
 

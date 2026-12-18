@@ -1,3 +1,5 @@
+#include "JC2Settings.h"
+#include "JC2Assets.h"
 #include "WorldAssets.h"
 #include "DemonicaIntro.h"
 #include "Seagulls.h"
@@ -26,7 +28,7 @@ struct Feature {
 
 constexpr std::array features{
     Feature{L"AirportCrew", "Airport Crew", world::airportBundle, 1, world::HasAirportCrew, world::ComposeAirport},
-    Feature{L"ColonelMerdeka", "Colonel Merdeka", world::localisedText, 0, nullptr, world::ComposeColonel},
+    Feature{L"ColonelMerdeka", "Colonel Merdeka", world::localisedText, 1, nullptr, world::ComposeColonel},
 };
 
 bool Match(const fs::path& file, std::wstring_view name)
@@ -48,7 +50,7 @@ void RemoveGenerated(const fs::path& file)
         fs::remove(file);
 }
 
-void Prepare(const fs::path& game, const Feature& feature, std::ostream& log)
+void Prepare(const fs::path& game, const Feature& feature, std::ostream& log, const fs::path& composedRegistry = {})
 {
     const auto dropzone = game / L"dropzone";
     const auto generated = dropzone / generatedFolder;
@@ -85,7 +87,10 @@ void Prepare(const fs::path& game, const Feature& feature, std::ostream& log)
         }
         const auto archives = game / L"archives_win32";
         if (feature.validate) {
-            const auto base = registry.empty() ? world::StockRegistry(archives) : world::ReadFile(registry);
+            const auto base = !composedRegistry.empty() ? world::ReadFile(composedRegistry) :
+                registry.empty() ? (fs::is_regular_file(generated / world::spawnRegistry) ?
+                    world::ReadFile(generated / world::spawnRegistry) : world::StockRegistry(archives)) :
+                world::ReadFile(registry);
             if (!feature.validate(base))
                 throw std::runtime_error("The active spawn settings are missing the required paperdolls");
         }
@@ -168,18 +173,71 @@ void PrepareChallenge32(const fs::path& game, bool enabled, std::ostream& log)
 
 void Load(const fs::path& game)
 {
-    const auto ini = game / L"JC2CutContentWorld.ini";
+    const auto ini = jc2::SettingsFile(game, "jc2.cut-content-world", L"JC2CutContentWorld.ini");
     std::ofstream log;
-    if (GetPrivateProfileIntW(L"World", L"Logging", 1, ini.c_str()))
+    if (GetPrivateProfileIntW(L"World", L"Logging", 0, ini.c_str()))
         log.open(game / L"JC2CutContentWorld.log", std::ios::trunc);
+    const auto generated = game / L"dropzone" / generatedFolder;
+    const auto registryOutput = generated / world::spawnRegistry;
+    const auto looseRoot = game / L"JC2AssetComposition" / L"generated-loose";
+    const auto looseRegistry = looseRoot / L"world" / world::spawnRegistry;
+    fs::path composedRegistry;
+    try {
+        CheckPath(game / L"dropzone");
+        CheckPath(generated);
+        CheckPath(registryOutput);
+        CheckPath(game / L"JC2AssetComposition");
+        CheckPath(looseRoot);
+        CheckPath(looseRegistry.parent_path());
+        CheckPath(looseRegistry);
+        fs::path externalRegistry;
+        const auto dropzone = game / L"dropzone";
+        if (fs::is_directory(dropzone)) {
+            for (auto it = fs::recursive_directory_iterator(dropzone); it != fs::recursive_directory_iterator(); ++it) {
+                if (it.depth() == 0 && Match(it->path(), generatedFolder)) {
+                    it.disable_recursion_pending();
+                    continue;
+                }
+                if (it->is_regular_file() && Match(it->path(), world::spawnRegistry)) {
+                    if (!externalRegistry.empty()) throw std::runtime_error("Multiple spawn settings overrides are installed");
+                    externalRegistry = it->path();
+                }
+            }
+        }
+        const bool needsRegistry = GetPrivateProfileIntW(L"World", L"AirportCrew", 1, ini.c_str()) ||
+            GetPrivateProfileIntW(L"World", L"DemonicaRacer", 1, ini.c_str());
+        if (needsRegistry && externalRegistry.empty()) {
+            RemoveGenerated(looseRegistry);
+            fs::create_directories(generated);
+            world::WriteFile(registryOutput, world::RegisterAirportCrew(world::StockRegistry(game / L"archives_win32")));
+        } else {
+            RemoveGenerated(registryOutput);
+            RemoveGenerated(looseRegistry);
+            if (needsRegistry && !externalRegistry.empty()) {
+                CheckPath(externalRegistry);
+                const auto base = world::ReadFile(externalRegistry);
+                if (!world::HasAirportCrew(base)) {
+                    const auto data = world::RegisterAirportCrew(base);
+                    fs::create_directories(looseRegistry.parent_path());
+                    world::WriteFile(looseRegistry, data);
+                    if (!jc2::RedirectLooseAsset(externalRegistry, looseRegistry))
+                        throw std::runtime_error("Could not register the composed spawn settings");
+                    composedRegistry = looseRegistry;
+                    log << "Spawn settings composed from the existing loose registry.\n";
+                }
+            }
+        }
+    } catch (const std::exception& error) {
+        log << "Spawn registry skipped. " << error.what() << '\n';
+    }
     for (auto feature : features) {
         feature.enabled = GetPrivateProfileIntW(L"World", feature.setting, feature.enabled, ini.c_str()) != 0;
-        Prepare(game, feature, log);
+        Prepare(game, feature, log, composedRegistry);
     }
     const bool racer = GetPrivateProfileIntW(L"World", L"DemonicaRacer", 1, ini.c_str()) != 0;
     Feature circuit{nullptr, "Demonica Racer", world::raceBundle, racer, world::HasDemonica, world::ComposeDemonica};
-    Prepare(game, circuit, log);
-    PrepareChallenge32(game, GetPrivateProfileIntW(L"World", L"Challenge32", 0, ini.c_str()) != 0, log);
+    Prepare(game, circuit, log, composedRegistry);
+    PrepareChallenge32(game, GetPrivateProfileIntW(L"World", L"Challenge32", 1, ini.c_str()) != 0, log);
     world::ScheduleDemonicaIntro(game, ini, log);
     world::ScheduleSeagulls(game, ini, log);
 }

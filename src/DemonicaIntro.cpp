@@ -279,7 +279,7 @@ bool __cdecl Watch(const MSG* message)
 
 void world::ScheduleDemonicaIntro(const std::filesystem::path& game, const std::filesystem::path& ini, std::ostream& log)
 {
-    const auto mode = GetPrivateProfileIntW(L"World", L"DemonicaIntro", 1, ini.c_str());
+    const auto mode = GetPrivateProfileIntW(L"World", L"DemonicaIntro", 2, ini.c_str());
     if (!mode)
         return;
 
