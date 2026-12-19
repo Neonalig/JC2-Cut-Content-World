@@ -1,6 +1,6 @@
 # Cut Content World
 
-Requires Asset Composition 0.13.0 or later. Enable the ZIP in Vortex and deploy. Configure world features in the in-game Mods menu. 3D Seagulls, Motor Club, Motor Club Key, Base Response Radius and Diagnostic Logging apply without a restart. Airport Crew, Demonica Racer, Challenge 32 and Colonel Merdeka need a restart. The mod generates the stock spawn registry and world changes from the installed game. Compatible loose spawn registries are composed from the installed file at startup.
+Requires Asset Composition 0.13.0 or later. Enable the ZIP in Vortex and deploy. Configure world features in the in-game Mods menu. 3D Seagulls, Base Response Radius and Diagnostic Logging apply without a restart. Airport Crew, Demonica Racer, Challenge 32, Roadhog Race, Wildlife and Colonel Merdeka need a restart. The mod generates the stock spawn registry and world changes from the installed game. Compatible loose spawn registries are composed from the installed file at startup.
 
 ## Playtest
 
@@ -10,11 +10,21 @@ Requires Asset Composition 0.13.0 or later. Enable the ZIP in Vortex and deploy.
 **Demonica Roadhog** puts Demonica in one of the existing cars circling Bandar Selekeh near **9170, 11410**. Follow the cars through a lap and check that she follows the circuit with the other drivers. If the cars get stuck or Demonica does not appear, leave and return to reload the area.
 
 
-**Race Intro** requires Asset Composition 0.9.5 or later. Demonica introduces the Motor Club once per session on your first visit on foot to the Bandar Selekeh track in free roam without active heat. Caution is fine.
+**Roadhog Race** adds a start flag and tyre stack near **9141, 11691** on the Bandar Selekeh circuit, with a sports car parked beside it. It needs a restart and is available after the first Agency mission. Turn on Diagnostic Logging and check JC2CutContentWorld.log for `Roadhog Race published from the installed game`.
+
+1. Find the new challenge icon on the PDA map. Walk to the flag and accept the race. Check the title reads Bandar Selekeh Circuit.
+2. Get in the parked car and drive through the first ring. Check the timer starts and Demonica's introduction plays with a subtitle.
+3. Follow the GPS arrows through all 19 rings, one lap heading west from the start. Check each ring adds 7 seconds and the last ring is back at the start.
+4. Finish and check the win line and the best time in the PDA. Restart from the checkpoint once, then let the timer run out and check the fail taunt.
+5. Note any ring that sits off the road or inside a wall, and whether the flag or car spawns inside the terrain.
+
+Back up your save first. The race adds a mission record, so the challenge total rises by one while the option is on. Turning it off later removes the race. Check the save loads and the completion count both with the option on and off.
 
 **Challenge 32** adds a start flag near **23995, 13474** in the mountains. The retail mission registry links the race to **Rocket Science** at Gunung Gila Pangkat Facility. Complete that stronghold if the flag stays locked. Check the flag, mission start, first gate, restart and completion. The challenge uses the original title, 19 checkpoints and reward settings. The option skips installation when a loose world, map icon or Challenge 32 start override is present.
 
 **3D Seagulls** requires Asset Composition. Watch a coastal flock from within 90 metres. Check that the body and both wings follow the same bird through turns, and watch the transition to distant sprites. Enhanced Edition's wildlife settings apply normally.
+
+**Wildlife** needs a restart. Check JC2CutContentWorld.log for `Wildlife published from the installed game`. Watch the coast and open country for larger, more varied flocks: gulls low over water, soaring birds high up and small birds close to the ground. Check insects near water and scorpions in the desert. A loose creatures.bin, such as Enhanced Edition's More Wildlife, takes priority and the log reports the skip. Watch the frame rate near large flocks.
 
 **Colonel Ken Merdeka** is the original name of Colonel Relutzu, still referenced in Colonel Lee's PDA entry. The option uses it in the English PDA title, biography, and assassination notification. Check the colonel at Pulau Ombak Ribut. This option skips the patch when another loose localization override is installed.
 
@@ -30,17 +40,7 @@ Requires Asset Composition 0.13.0 or later. Enable the ZIP in Vortex and deploy.
 
 When uninstalling, remove the mod's JC2CutContentWorld-generated folder in dropzone if it remains.
 
-## Motor Club Time Trial
-
-Motor Club Time Trial is preselected under Race Dialogue (DemonicaIntro=2). Motor Club Key sets the trial key, held with Ctrl. The default is F8. Requires Asset Composition 0.9.5 or later. Drive onto the Bandar Selekeh circuit near X9159 Y11700 in free roam. Press Ctrl+F8 to start or cancel, or Ctrl with the key set in Motor Club Key. Rebind the key in the Mods menu and check that the toast shows the new key. Follow the circuit in either direction and return to your starting section. Leaving the road for 3.5 seconds, skipping sections or changing cars ends the run.
-
-The time trial uses the original AI path and Demonica's localized race recordings. The new time limits start at 180 seconds and fall by 15 seconds per win to 120 seconds. Progress lasts for the current session. The trial awards no money or campaign progress.
-
-Test a complete lap, a shortcut, a timeout and a second lap after winning. Check for start, result and failure lines when the dialogue channel is free.
-
 ## Live Settings
 
 1. Turn on Diagnostic Logging in the Mods menu without restarting. Check JC2CutContentWorld.log gains an `Applied saved settings` line and keeps the startup lines above it.
 2. Near a coastal flock, toggle 3D Seagulls in the Mods menu and resume. Check the birds switch between 3D models and sprites at once.
-3. Start a timed lap, pause and set Motor Club to Introduction. Check the running lap still finishes or cancels normally, then the Time Trial toast no longer appears on the circuit. Set it back to Introduction and Trial and check the toast returns.
-4. Change Motor Club Key mid-session. Check the Time Trial toast and the lap key use the new key without a restart.

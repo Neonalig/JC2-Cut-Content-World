@@ -1,7 +1,8 @@
 #include "JC2Settings.h"
 #include "JC2Assets.h"
 #include "WorldAssets.h"
-#include "DemonicaIntro.h"
+#include "RoadhogRace.h"
+#include "Wildlife.h"
 #include "Seagulls.h"
 #include "KenwallPaint.h"
 #include "HeatResponse.h"
@@ -26,14 +27,12 @@ constexpr char settingsLabel[] = "CutContentWorld::Settings";
 // Runtime settings as last applied. The asset settings only take effect at startup.
 struct RuntimeSettings {
     bool seagulls{};
-    unsigned demonicaIntro{}, motorClubKey{}, baseRadius{};
+    unsigned baseRadius{};
     bool logging{};
 
     static RuntimeSettings Read(const fs::path& ini)
     {
         return {GetPrivateProfileIntW(L"World", L"Seagulls3D", 1, ini.c_str()) != 0,
-            GetPrivateProfileIntW(L"World", L"DemonicaIntro", 2, ini.c_str()),
-            GetPrivateProfileIntW(L"World", L"MotorClubKey", VK_F8, ini.c_str()),
             GetPrivateProfileIntW(L"World", L"BaseRadius", 600, ini.c_str()),
             GetPrivateProfileIntW(L"World", L"Logging", 0, ini.c_str()) != 0};
     }
@@ -53,14 +52,13 @@ bool __cdecl WatchSettings(const MSG* message)
     if (next == applied)
         return true;
     char line[224];
-    std::snprintf(line, sizeof(line), "Applied saved settings: Seagulls3D=%d, DemonicaIntro=%u, MotorClubKey=%u, BaseRadius=%u, Logging=%d.",
-        next.seagulls ? 1 : 0, next.demonicaIntro, next.motorClubKey, next.baseRadius, next.logging ? 1 : 0);
+    std::snprintf(line, sizeof(line), "Applied saved settings: Seagulls3D=%d, BaseRadius=%u, Logging=%d.",
+        next.seagulls ? 1 : 0, next.baseRadius, next.logging ? 1 : 0);
     if (next.logging)
         world::runtimeLog.Enable(true);
     world::runtimeLog.Write(line);
     world::runtimeLog.Enable(next.logging);
     world::SetSeagulls(next.seagulls);
-    world::SetDemonicaIntro(next.demonicaIntro, next.motorClubKey);
     world::SetBaseRadius(next.baseRadius);
     applied = next;
     return true;
@@ -77,7 +75,7 @@ struct Feature {
 
 constexpr std::array features{
     Feature{L"AirportCrew", "Airport Crew", world::airportBundle, 1, world::HasAirportCrew, world::ComposeAirport},
-    Feature{L"ColonelMerdeka", "Colonel Merdeka", world::localisedText, 1, nullptr, world::ComposeColonel},
+    Feature{L"Wildlife", "Wildlife", world::creatureSettings, 1, nullptr, world::ComposeWildlife},
 };
 
 bool Match(const fs::path& file, std::wstring_view name)
@@ -162,17 +160,26 @@ void Prepare(const fs::path& game, const Feature& feature, std::ostream& log, co
     }
 }
 
-void PrepareChallenge32(const fs::path& game, bool enabled, std::ostream& log)
+bool colonelText{}, roadhogText{};
+
+world::Bytes ComposeText(const fs::path& archives)
+{
+    return world::ComposeText(archives, colonelText, roadhogText);
+}
+
+void PrepareChallenges(const fs::path& game, bool challenge32, bool roadhog, std::ostream& log)
 {
     const auto dropzone = game / L"dropzone";
     const auto generated = dropzone / generatedFolder;
-    std::array<fs::path, world::challengeFiles.size()> targets, staging;
-    for (std::size_t index = 0; index < targets.size(); ++index) {
-        const auto name = world::challengeFiles[index];
-        targets[index] = generated / name;
-        staging[index] = game / (L"JC2CutContentWorld-" + std::wstring(name) + L"-" +
-            std::to_wstring(GetCurrentProcessId()) + L".tmp");
+    std::vector<std::wstring_view> names(world::challengeFiles.begin(), world::challengeFiles.end());
+    names.insert(names.end(), world::roadhogFiles.begin(), world::roadhogFiles.end());
+    std::vector<fs::path> targets, staging;
+    for (const auto name : names) {
+        targets.push_back(generated / name);
+        staging.push_back(game / (L"JC2CutContentWorld-" + std::wstring(name) + L"-" +
+            std::to_wstring(GetCurrentProcessId()) + L".tmp"));
     }
+    const bool enabled = challenge32 || roadhog;
     try {
         CheckPath(dropzone);
         CheckPath(generated);
@@ -189,22 +196,31 @@ void PrepareChallenge32(const fs::path& game, bool enabled, std::ostream& log)
                     it.disable_recursion_pending();
                     continue;
                 }
-                if (it->is_regular_file() && std::ranges::any_of(world::challengeFiles,
+                if (it->is_regular_file() && std::ranges::any_of(names,
                     [&](std::wstring_view name) { return Match(it->path(), name); }))
-                    throw std::runtime_error("An existing challenge, world or map icon override takes priority");
+                    throw std::runtime_error("An existing challenge, mission, world or map icon override takes priority");
             }
         }
-        const auto assets = world::ComposeChallenge32(game / L"archives_win32");
+        const auto assets = world::ComposeChallenges(game / L"archives_win32", challenge32, roadhog);
         fs::create_directories(generated);
-        for (std::size_t index = 0; index < staging.size(); ++index) {
-            CheckPath(staging[index]);
-            world::WriteFile(staging[index], assets[index]);
+        std::vector<bool> published(names.size());
+        for (const auto& [name, data] : assets) {
+            const auto index = static_cast<std::size_t>(std::ranges::find(names, name) - names.begin());
+            CheckPath(staging.at(index));
+            world::WriteFile(staging[index], data);
+            published[index] = true;
         }
         for (std::size_t index = 0; index < targets.size(); ++index) {
-            if (!MoveFileExW(staging[index].c_str(), targets[index].c_str(), MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH))
-                throw std::runtime_error("Could not publish the Challenge 32 assets");
+            if (!published[index])
+                RemoveGenerated(targets[index]);
+            else if (!MoveFileExW(staging[index].c_str(), targets[index].c_str(), MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH))
+                throw std::runtime_error("Could not publish the challenge assets");
         }
-        log << "Challenge 32 published from the installed game.\n";
+        if (challenge32)
+            log << "Challenge 32 published from the installed game.\n";
+        if (roadhog)
+            log << "Roadhog Race published from the installed game as cch76 with " << world::roadhogRings <<
+                " rings, " << world::roadhogStartSeconds << " s start and " << world::roadhogRingSeconds << " s per ring.\n";
     } catch (const std::exception& error) {
         try {
             CheckPath(dropzone);
@@ -216,7 +232,7 @@ void PrepareChallenge32(const fs::path& game, bool enabled, std::ostream& log)
         } catch (const std::exception& cleanup) {
             log << cleanup.what() << '\n';
         }
-        log << "Challenge 32 skipped. " << error.what() << '\n';
+        log << "Challenge 32 and Roadhog Race skipped. " << error.what() << '\n';
     }
 }
 
@@ -290,8 +306,11 @@ void Load(const fs::path& game)
     const bool racer = GetPrivateProfileIntW(L"World", L"DemonicaRacer", 1, ini.c_str()) != 0;
     Feature circuit{nullptr, "Demonica Racer", world::raceBundle, racer, world::HasDemonica, world::ComposeDemonica};
     Prepare(game, circuit, log, composedRegistry);
-    PrepareChallenge32(game, GetPrivateProfileIntW(L"World", L"Challenge32", 1, ini.c_str()) != 0, log);
-    world::ScheduleDemonicaIntro(game, ini, log);
+    const bool roadhog = GetPrivateProfileIntW(L"World", L"RoadhogRace", 1, ini.c_str()) != 0;
+    colonelText = GetPrivateProfileIntW(L"World", L"ColonelMerdeka", 1, ini.c_str()) != 0;
+    roadhogText = roadhog;
+    Prepare(game, {nullptr, "Localised text", world::localisedText, colonelText || roadhogText, nullptr, ComposeText}, log);
+    PrepareChallenges(game, GetPrivateProfileIntW(L"World", L"Challenge32", 1, ini.c_str()) != 0, roadhog, log);
     world::ScheduleSeagulls(game, ini, log);
     world::ScheduleKenwallPaint(game, ini, log);
     world::ScheduleHeatResponse(game, ini, log);

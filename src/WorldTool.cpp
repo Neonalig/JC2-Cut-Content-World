@@ -1,34 +1,56 @@
 #include "WorldAssets.h"
+#include "PropertyTree.h"
+#include "RoadhogRace.h"
+#include "Wildlife.h"
+#include "Formats.h"
 
 #include <iostream>
 #include <stdexcept>
 
-void CheckCircuit(const world::Circuit& path)
+namespace {
+
+void Check(bool condition, const char* message)
 {
-    for (int direction : {1, -1}) {
-        world::Lap lap{17};
-        for (int i = 1; i <= 50; ++i) {
-            const int gate = (67 + i * direction) % 50;
-            const int found = world::NearestGate(path, path[gate]);
-            if (gate != found || lap.Update(found, 2000, 180000) !=
-                (i == 50 ? world::Lap::Finished : world::Lap::Running))
-                throw std::runtime_error("Circuit lap failed");
-        }
+    if (!condition)
+        throw std::runtime_error(message);
+}
+
+std::size_t Count(world::ByteView data, std::string_view text)
+{
+    std::size_t count{};
+    const std::string_view view(reinterpret_cast<const char*>(data.data()), data.size());
+    for (auto at = view.find(text); at != std::string_view::npos; at = view.find(text, at + 1))
+        ++count;
+    return count;
+}
+
+void WriteChallenges(const std::filesystem::path& archives, const std::filesystem::path& output, bool challenge32)
+{
+    const auto assets = world::ComposeChallenges(archives, challenge32, true);
+    std::filesystem::create_directories(output);
+    for (const auto& [name, data] : assets) {
+        world::WriteFile(output / name, data);
+        if (name.ends_with(L".bin"))
+            Check(world::tree::Serialize(world::tree::Parse(data)) == data, "World or icon table did not round-trip");
     }
-    world::Lap lap{};
-    if (lap.Update(1, 250, 180000) != world::Lap::Running ||
-        lap.Update(0, 250, 180000) != world::Lap::Running || lap.progress ||
-        lap.Update(-1, 3500, 180000) != world::Lap::OffCourse ||
-        world::Lap{}.Update(5, 250, 180000) != world::Lap::OffCourse ||
-        world::Lap{}.Update(0, 180001, 180000) != world::Lap::Expired)
-        throw std::runtime_error("Circuit rules failed");
-    std::cout << "Verified both lap directions, reversals, shortcuts and timeout.\n";
+    const auto bundle = jc2::Inflate(world::ReadFile(output / L"cch76.blz"));
+    const auto race = jc2::BundleMember(bundle, "cch76.bl.bl");
+    Check(!Count(race, "cch48") && Count(race, "race_demonica_f_01") == 3 && Count(race, "cchchklandnormal") >= 19,
+        "Roadhog race contents");
+    const auto flag = jc2::Inflate(world::ReadFile(output / L"cch76emp.nlz"));
+    const auto employer = jc2::BundleMember(flag, "cch76emp.nl.blo");
+    Check(!Count(employer, "cch48") && Count(employer, "cch76") >= 7, "Roadhog flag contents");
+    const auto missions = world::ReadFile(output / L"missions.bmf");
+    Check(missions.size() % 60 == 0 && Count(missions, "cch76") == 1, "Roadhog mission record");
+    std::cout << "Composed " << assets.size() << " challenge files with the Roadhog race.\n";
+}
+
 }
 
 int wmain(int argc, const wchar_t* const* argv)
 {
     if (argc != 4) {
-        std::cerr << "Use WorldTool <stock-registry|patch-registry|airport|demonica|colonel|challenge32> <input> <output>.\n";
+        std::cerr << "Use WorldTool <stock-registry|patch-registry|airport|demonica|colonel|challenge32|roadhog|challenges|wildlife> <input> <output>.\n";
         return 2;
     }
     const std::wstring_view command = argv[1];
@@ -41,17 +63,25 @@ int wmain(int argc, const wchar_t* const* argv)
             world::WriteFile(output, world::RegisterAirportCrew(world::ReadFile(input)));
         else if (command == L"airport")
             world::WriteFile(output, world::ComposeAirport(input));
-        else if (command == L"demonica") {
-            CheckCircuit(world::ReadCircuit(input));
+        else if (command == L"demonica")
             world::WriteFile(output, world::ComposeDemonica(input));
-        }
         else if (command == L"colonel")
-            world::WriteFile(output, world::ComposeColonel(input));
+            world::WriteFile(output, world::ComposeText(input, true, true));
         else if (command == L"challenge32") {
             const auto assets = world::ComposeChallenge32(input);
             std::filesystem::create_directories(output);
             for (std::size_t index = 0; index < assets.size(); ++index)
                 world::WriteFile(output / world::challengeFiles[index], assets[index]);
+        }
+        else if (command == L"roadhog")
+            WriteChallenges(input, output, false);
+        else if (command == L"challenges")
+            WriteChallenges(input, output, true);
+        else if (command == L"wildlife") {
+            const auto data = world::ComposeWildlife(input);
+            Check(world::tree::Serialize(world::tree::Parse(data)) == data, "Wildlife did not round-trip");
+            world::WriteFile(output, data);
+            std::cout << "Composed creatures.bin with " << world::wildlifeBirds << " birds.\n";
         }
         else {
             std::cerr << "Unrecognized WorldTool command.\n";

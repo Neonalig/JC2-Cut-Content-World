@@ -22,6 +22,8 @@ inline constexpr std::array<std::wstring_view, 4> challengeFiles{
 };
 
 Bytes ReadFile(const std::filesystem::path& path);
+/// Reads one member of the installed archives by table name and archive key.
+Bytes StockAsset(const std::filesystem::path& archives, const wchar_t* tableName, std::uint32_t key);
 void WriteFile(const std::filesystem::path& path, ByteView data);
 Bytes StockRegistry(const std::filesystem::path& archives);
 bool HasAirportCrew(ByteView registry);
@@ -31,6 +33,11 @@ Bytes ComposeAirport(const std::filesystem::path& archives);
 Circuit ReadCircuit(const std::filesystem::path& archives);
 Bytes ComposeDemonica(const std::filesystem::path& archives);
 Bytes ComposeColonel(const std::filesystem::path& archives);
+/// Builds ms15text.csv with the Colonel Merdeka names, the Roadhog race title, or both.
+Bytes ComposeText(const std::filesystem::path& archives, bool colonel, bool roadhog);
 std::array<Bytes, challengeFiles.size()> ComposeChallenge32(const std::filesystem::path& archives);
+/// Builds the dropzone files for Challenge 32 and the Roadhog race, sharing one world.bin and icons_global.bin.
+std::vector<std::pair<std::wstring_view, Bytes>> ComposeChallenges(const std::filesystem::path& archives,
+    bool challenge32, bool roadhog);
 
 }

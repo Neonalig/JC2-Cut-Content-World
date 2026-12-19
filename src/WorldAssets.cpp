@@ -1,5 +1,6 @@
 #include "WorldAssets.h"
 #include "Challenge32.h"
+#include "RoadhogRace.h"
 #include "Formats.h"
 
 #include <algorithm>
@@ -58,29 +59,6 @@ void AppendText(Bytes& result, std::string_view text)
     jc2::Require(text.size() <= std::numeric_limits<std::uint16_t>::max(), "Paperdoll path is too long");
     jc2::Append16(result, static_cast<std::uint16_t>(text.size()));
     jc2::Append(result, text);
-}
-
-Bytes StockAsset(const std::filesystem::path& archives, const wchar_t* tableName, std::uint32_t key)
-{
-    auto path = archives / tableName;
-    const auto table = ReadFile(path);
-    jc2::Require(table.size() >= 4 && (table.size() - 4) % 12 == 0 && jc2::U32(table, 0) == 0x800,
-        "Invalid JC2 archive table");
-    for (std::size_t entry = 4; entry < table.size(); entry += 12) {
-        if (jc2::U32(table, entry) != key)
-            continue;
-        const auto offset = jc2::U32(table, entry + 4);
-        const auto size = jc2::U32(table, entry + 8);
-        path.replace_extension(L".arc");
-        std::ifstream stream(path, std::ios::binary);
-        jc2::Require(stream.good() && size && size <= assetLimit, "Invalid JC2 archive member");
-        Bytes bytes(size);
-        stream.seekg(offset);
-        stream.read(reinterpret_cast<char*>(bytes.data()), size);
-        jc2::Require(stream.good(), "Truncated JC2 archive member");
-        return bytes;
-    }
-    throw std::runtime_error("Missing installed JC2 asset");
 }
 
 struct RegistryEntry {
@@ -204,6 +182,29 @@ Bytes ComposeLocation(const std::filesystem::path& archives, const wchar_t* tabl
     return jc2::Deflate(edited);
 }
 
+}
+
+Bytes StockAsset(const std::filesystem::path& archives, const wchar_t* tableName, std::uint32_t key)
+{
+    auto path = archives / tableName;
+    const auto table = ReadFile(path);
+    jc2::Require(table.size() >= 4 && (table.size() - 4) % 12 == 0 && jc2::U32(table, 0) == 0x800,
+        "Invalid JC2 archive table");
+    for (std::size_t entry = 4; entry < table.size(); entry += 12) {
+        if (jc2::U32(table, entry) != key)
+            continue;
+        const auto offset = jc2::U32(table, entry + 4);
+        const auto size = jc2::U32(table, entry + 8);
+        path.replace_extension(L".arc");
+        std::ifstream stream(path, std::ios::binary);
+        jc2::Require(stream.good() && size && size <= assetLimit, "Invalid JC2 archive member");
+        Bytes bytes(size);
+        stream.seekg(offset);
+        stream.read(reinterpret_cast<char*>(bytes.data()), size);
+        jc2::Require(stream.good(), "Truncated JC2 archive member");
+        return bytes;
+    }
+    throw std::runtime_error("Missing installed JC2 asset");
 }
 
 Bytes ReadFile(const std::filesystem::path& path)
@@ -338,6 +339,42 @@ Bytes ComposeColonel(const std::filesystem::path& archives)
         text.replace(match, oldName.size(), name);
     }
     return {text.begin(), text.end()};
+}
+
+std::vector<std::pair<std::wstring_view, Bytes>> ComposeChallenges(const std::filesystem::path& archives,
+    bool challenge32, bool roadhog)
+{
+    std::vector<std::pair<std::wstring_view, Bytes>> files;
+    Bytes world, icons;
+    if (challenge32) {
+        auto assets = ComposeChallenge32(archives);
+        files.emplace_back(challengeFiles[0], std::move(assets[0]));
+        files.emplace_back(challengeFiles[1], std::move(assets[1]));
+        icons = std::move(assets[2]);
+        world = std::move(assets[3]);
+    } else {
+        icons = StockAsset(archives, L"pc0.tab", 0xE523EC44);
+        world = StockAsset(archives, L"pc0.tab", 0xEED7F12F);
+    }
+    if (roadhog) {
+        const auto layout = PlanRoadhogRace(ReadCircuit(archives));
+        auto assets = ComposeRoadhogRace(archives);
+        for (std::size_t index = 0; index < assets.size(); ++index)
+            files.emplace_back(roadhogFiles[index], std::move(assets[index]));
+        icons = AddRoadhogIcon(icons, layout);
+        world = AddRoadhogRegion(world, layout);
+    }
+    if (challenge32 || roadhog) {
+        files.emplace_back(challengeFiles[2], std::move(icons));
+        files.emplace_back(challengeFiles[3], std::move(world));
+    }
+    return files;
+}
+
+Bytes ComposeText(const std::filesystem::path& archives, bool colonel, bool roadhog)
+{
+    auto text = colonel ? ComposeColonel(archives) : StockAsset(archives, L"pc4.tab", 0xB14CA1A8);
+    return roadhog ? AddRoadhogTitle(text) : text;
 }
 
 std::array<Bytes, challengeFiles.size()> ComposeChallenge32(const std::filesystem::path& archives)
