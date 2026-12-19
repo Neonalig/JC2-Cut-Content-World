@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.21)
-project(JC2CutContentWorld VERSION 0.8.2 LANGUAGES CXX)
+project(JC2CutContentWorld VERSION 0.9.0 LANGUAGES CXX)
 
 if(NOT MSVC OR NOT CMAKE_SIZEOF_VOID_P EQUAL 4)
     message(FATAL_ERROR "Build with MSVC for Win32.")
@@ -12,7 +12,7 @@ target_link_libraries(WorldAssets PRIVATE ZLIB::ZLIB)
 target_compile_features(WorldAssets PUBLIC cxx_std_20)
 target_compile_options(WorldAssets PRIVATE /W4 /WX /permissive- /utf-8)
 
-add_library(JC2CutContentWorld MODULE src/Plugin.cpp src/DemonicaIntro.cpp src/Seagulls.cpp src/KenwallPaint.cpp)
+add_library(JC2CutContentWorld MODULE src/Plugin.cpp src/DemonicaIntro.cpp src/Seagulls.cpp src/KenwallPaint.cpp src/HeatResponse.cpp)
 target_include_directories(JC2CutContentWorld PRIVATE "../Asset Composition/sdk")
 target_link_libraries(JC2CutContentWorld PRIVATE WorldAssets)
 target_compile_options(JC2CutContentWorld PRIVATE /W4 /WX /permissive- /utf-8)

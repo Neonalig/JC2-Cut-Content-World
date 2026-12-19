@@ -4,6 +4,7 @@
 #include "DemonicaIntro.h"
 #include "Seagulls.h"
 #include "KenwallPaint.h"
+#include "HeatResponse.h"
 #include "RuntimeLog.h"
 
 #include "JC2Window.h"
@@ -25,7 +26,7 @@ constexpr char settingsLabel[] = "CutContentWorld::Settings";
 // Runtime settings as last applied. The asset settings only take effect at startup.
 struct RuntimeSettings {
     bool seagulls{};
-    unsigned demonicaIntro{}, motorClubKey{};
+    unsigned demonicaIntro{}, motorClubKey{}, baseRadius{};
     bool logging{};
 
     static RuntimeSettings Read(const fs::path& ini)
@@ -33,6 +34,7 @@ struct RuntimeSettings {
         return {GetPrivateProfileIntW(L"World", L"Seagulls3D", 1, ini.c_str()) != 0,
             GetPrivateProfileIntW(L"World", L"DemonicaIntro", 2, ini.c_str()),
             GetPrivateProfileIntW(L"World", L"MotorClubKey", VK_F8, ini.c_str()),
+            GetPrivateProfileIntW(L"World", L"BaseRadius", 600, ini.c_str()),
             GetPrivateProfileIntW(L"World", L"Logging", 0, ini.c_str()) != 0};
     }
 
@@ -50,15 +52,16 @@ bool __cdecl WatchSettings(const MSG* message)
     const auto next = RuntimeSettings::Read(settingsFile);
     if (next == applied)
         return true;
-    char line[192];
-    std::snprintf(line, sizeof(line), "Applied saved settings: Seagulls3D=%d, DemonicaIntro=%u, MotorClubKey=%u, Logging=%d.",
-        next.seagulls ? 1 : 0, next.demonicaIntro, next.motorClubKey, next.logging ? 1 : 0);
+    char line[224];
+    std::snprintf(line, sizeof(line), "Applied saved settings: Seagulls3D=%d, DemonicaIntro=%u, MotorClubKey=%u, BaseRadius=%u, Logging=%d.",
+        next.seagulls ? 1 : 0, next.demonicaIntro, next.motorClubKey, next.baseRadius, next.logging ? 1 : 0);
     if (next.logging)
         world::runtimeLog.Enable(true);
     world::runtimeLog.Write(line);
     world::runtimeLog.Enable(next.logging);
     world::SetSeagulls(next.seagulls);
     world::SetDemonicaIntro(next.demonicaIntro, next.motorClubKey);
+    world::SetBaseRadius(next.baseRadius);
     applied = next;
     return true;
 }
@@ -291,6 +294,7 @@ void Load(const fs::path& game)
     world::ScheduleDemonicaIntro(game, ini, log);
     world::ScheduleSeagulls(game, ini, log);
     world::ScheduleKenwallPaint(game, ini, log);
+    world::ScheduleHeatResponse(game, ini, log);
     if (!jc2::ScheduleStartup(settingsLabel, [] { return jc2::WatchWindow(settingsLabel, WatchSettings, 250); }))
         log << "Live settings skipped. Asset Composition is unavailable.\n";
 }

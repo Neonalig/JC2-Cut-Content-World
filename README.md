@@ -15,6 +15,8 @@ Colonel Merdeka restores the original name of Colonel Relutzu, preserved in Colo
 
 Kenwall Climate Paint applies to Cut Content Vehicles' Dynamic Paint. A Kenwall spawned in snow uses the military arctic palette and one in desert uses the desert palette, with a 15% swap. Elsewhere the truck keeps its grey and yellow palette. The climate comes from the stock climate map at the player's position.
 
+Military Base Response applies to Cut Content Vehicles' Military Near Bases police response. When government heat rises from zero within Base Response Radius of one of the 86 military bases, the pursuit uses the heatspawn.bin custom1 group, which holds police and military responders. Elsewhere it uses the police government group. The choice holds until heat returns to zero. Base positions come from the JC2MapViewer settlement table (LGPL 2.1), via Panau Map Tools. `tools/military_bases.py` regenerates `src/MilitaryBases.inc`.
+
 On startup the plugin checks the paperdoll registrations and composes each enabled asset from the player's local game archives.
 
 ## Build

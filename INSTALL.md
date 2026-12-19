@@ -1,6 +1,6 @@
 # Cut Content World
 
-Requires Asset Composition 0.11.0 or later. Enable the ZIP in Vortex and deploy. Configure world features in the in-game Mods menu. 3D Seagulls, Motor Club, Motor Club Key and Diagnostic Logging apply without a restart. Airport Crew, Demonica Racer, Challenge 32 and Colonel Merdeka need a restart. The mod generates the stock spawn registry and world changes from the installed game. Compatible loose spawn registries are composed from the installed file at startup.
+Requires Asset Composition 0.13.0 or later. Enable the ZIP in Vortex and deploy. Configure world features in the in-game Mods menu. 3D Seagulls, Motor Club, Motor Club Key, Base Response Radius and Diagnostic Logging apply without a restart. Airport Crew, Demonica Racer, Challenge 32 and Colonel Merdeka need a restart. The mod generates the stock spawn registry and world changes from the installed game. Compatible loose spawn registries are composed from the installed file at startup.
 
 ## Playtest
 
@@ -19,6 +19,14 @@ Requires Asset Composition 0.11.0 or later. Enable the ZIP in Vortex and deploy.
 **Colonel Ken Merdeka** is the original name of Colonel Relutzu, still referenced in Colonel Lee's PDA entry. The option uses it in the English PDA title, biography, and assassination notification. Check the colonel at Pulau Ombak Ribut. This option skips the patch when another loose localization override is installed.
 
 **Kenwall Climate Paint** needs Cut Content Vehicles with Kenwall Paint set to Dynamic Paint. Turn on Diagnostic Logging. Find Kenwall fire trucks in the snowy mountains, the desert and the jungle. Snow trucks should be mostly grey, desert trucks mostly yellow, and jungle trucks either. Share the Kenwall lines from JC2CutContentWorld.log, including any line saying the climate paint was skipped.
+
+**Military Base Response** needs Panau Police and Cut Content Vehicles with Police Response set to Military Near Bases. Base Response Radius shows in the Mods menu only while the Panau Police heatspawn.bin is deployed. Turn on Diagnostic Logging.
+
+1. Check JC2CutContentWorld.log for `Installed the military base heat response` and, after loading a save, `The heat table fills custom1`.
+2. Raise heat inside a military base, for example Kem Komander Sutherland near **7365, 19214**. Check police and military vehicles respond, and the log line reports the distance and `Swapped in the custom1 group`.
+3. Lose the heat. Check the log reports `Restored the police government group`.
+4. Raise heat in a town well away from bases. Check only police respond and the log reports `Kept the police government group`.
+5. Lower Base Response Radius and repeat step 2 from the base edge to check the radius applies without a restart.
 
 When uninstalling, remove the mod's JC2CutContentWorld-generated folder in dropzone if it remains.
 
