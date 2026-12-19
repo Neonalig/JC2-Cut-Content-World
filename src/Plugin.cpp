@@ -4,11 +4,14 @@
 #include "DemonicaIntro.h"
 #include "Seagulls.h"
 #include "KenwallPaint.h"
+#include "RuntimeLog.h"
 
+#include "JC2Window.h"
 #include <Windows.h>
 
 #include <algorithm>
 #include <array>
+#include <cstdio>
 #include <fstream>
 #include <mutex>
 #include <stdexcept>
@@ -17,6 +20,48 @@ namespace {
 
 namespace fs = std::filesystem;
 constexpr auto generatedFolder = L"JC2CutContentWorld-generated";
+constexpr char settingsLabel[] = "CutContentWorld::Settings";
+
+// Runtime settings as last applied. The asset settings only take effect at startup.
+struct RuntimeSettings {
+    bool seagulls{};
+    unsigned demonicaIntro{}, motorClubKey{};
+    bool logging{};
+
+    static RuntimeSettings Read(const fs::path& ini)
+    {
+        return {GetPrivateProfileIntW(L"World", L"Seagulls3D", 1, ini.c_str()) != 0,
+            GetPrivateProfileIntW(L"World", L"DemonicaIntro", 2, ini.c_str()),
+            GetPrivateProfileIntW(L"World", L"MotorClubKey", VK_F8, ini.c_str()),
+            GetPrivateProfileIntW(L"World", L"Logging", 0, ini.c_str()) != 0};
+    }
+
+    bool operator==(const RuntimeSettings&) const = default;
+};
+
+fs::path settingsFile;
+RuntimeSettings applied;
+jc2::LiveSettings liveSettings{"jc2.cut-content-world"};
+
+bool __cdecl WatchSettings(const MSG* message)
+{
+    if (message || !liveSettings.Changed())
+        return true;
+    const auto next = RuntimeSettings::Read(settingsFile);
+    if (next == applied)
+        return true;
+    char line[192];
+    std::snprintf(line, sizeof(line), "Applied saved settings: Seagulls3D=%d, DemonicaIntro=%u, MotorClubKey=%u, Logging=%d.",
+        next.seagulls ? 1 : 0, next.demonicaIntro, next.motorClubKey, next.logging ? 1 : 0);
+    if (next.logging)
+        world::runtimeLog.Enable(true);
+    world::runtimeLog.Write(line);
+    world::runtimeLog.Enable(next.logging);
+    world::SetSeagulls(next.seagulls);
+    world::SetDemonicaIntro(next.demonicaIntro, next.motorClubKey);
+    applied = next;
+    return true;
+}
 
 struct Feature {
     const wchar_t* setting;
@@ -175,9 +220,13 @@ void PrepareChallenge32(const fs::path& game, bool enabled, std::ostream& log)
 void Load(const fs::path& game)
 {
     const auto ini = jc2::SettingsFile(game, "jc2.cut-content-world", L"JC2CutContentWorld.ini");
+    settingsFile = ini;
+    applied = RuntimeSettings::Read(ini);
     std::ofstream log;
-    if (GetPrivateProfileIntW(L"World", L"Logging", 0, ini.c_str()))
+    if (applied.logging)
         log.open(game / L"JC2CutContentWorld.log", std::ios::trunc);
+    world::runtimeLog.Begin((game / L"JC2CutContentWorld.log").c_str(), false);
+    world::runtimeLog.Enable(applied.logging);
     const auto generated = game / L"dropzone" / generatedFolder;
     const auto registryOutput = generated / world::spawnRegistry;
     const auto looseRoot = game / L"JC2AssetComposition" / L"generated-loose";
@@ -242,6 +291,8 @@ void Load(const fs::path& game)
     world::ScheduleDemonicaIntro(game, ini, log);
     world::ScheduleSeagulls(game, ini, log);
     world::ScheduleKenwallPaint(game, ini, log);
+    if (!jc2::ScheduleStartup(settingsLabel, [] { return jc2::WatchWindow(settingsLabel, WatchSettings, 250); }))
+        log << "Live settings skipped. Asset Composition is unavailable.\n";
 }
 
 }

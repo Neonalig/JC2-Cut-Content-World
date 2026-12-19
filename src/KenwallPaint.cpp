@@ -1,4 +1,5 @@
 #include "KenwallPaint.h"
+#include "RuntimeLog.h"
 #include "SteamBuild.h"
 
 #include "JC2Handlers.h"
@@ -27,7 +28,6 @@ using AssignString = void*(__thiscall*)(void*, const char*);
 using ClimateAt = BYTE(__thiscall*)(const BYTE*, const float*);
 
 BYTE* image;
-std::filesystem::path logPath;
 std::atomic<bool> active;
 BYTE* trampoline;
 std::atomic<unsigned> logLines;
@@ -89,12 +89,12 @@ unsigned Roll()
 
 void Report(world::Climate climate, const char* palette)
 {
-    if (logPath.empty() || logLines.fetch_add(1) >= maxLogLines)
+    if (!world::runtimeLog.Enabled() || logLines.fetch_add(1) >= maxLogLines)
         return;
     constexpr const char* names[]{"another", "the arctic", "the desert", "the jungle"};
     const auto line = std::string("Spawned a Dynamic Paint Kenwall in ") + names[static_cast<int>(climate)] +
         " climate. " + (palette ? std::string("Applied ") + palette + "." : "Kept the grey and yellow palette.");
-    jc2::logging::Write(logPath.c_str(), line.c_str());
+    world::runtimeLog.Write(line.c_str());
 }
 
 bool __fastcall Load(void* loader, void*, BYTE* description, void* a, void* b, void* c, void* d, int e)
@@ -154,7 +154,7 @@ bool __cdecl Suspend()
         return false;
     const bool restored = SetEntry(false);
     if (!restored)
-        jc2::logging::Write(logPath.c_str(), "Could not restore the stock vehicle model load entry.");
+        world::runtimeLog.Write("Could not restore the stock vehicle model load entry.");
     return restored;
 }
 
@@ -177,30 +177,29 @@ bool CreateTrampoline()
 bool __cdecl Install()
 {
     if (!trampoline && !CreateTrampoline()) {
-        jc2::logging::Write(logPath.c_str(), "Kenwall climate paint skipped. The native vehicle model load entry has changed.");
+        world::runtimeLog.Write("Kenwall climate paint skipped. The native vehicle model load entry has changed.");
         return false;
     }
     if (!Resume())
         return false;
-    if (!jc2::WatchGameplay("CutContentWorld::Kenwall", Suspend, Resume, logPath.c_str())) {
+    if (!jc2::WatchGameplay("CutContentWorld::Kenwall", Suspend, Resume,
+        world::runtimeLog.Enabled() ? world::runtimeLog.Path() : nullptr)) {
         Suspend();
         return false;
     }
-    jc2::logging::Write(logPath.c_str(), "Installed the Kenwall climate paint.");
+    world::runtimeLog.Write("Installed the Kenwall climate paint.");
     return true;
 }
 
 }
 
-void world::ScheduleKenwallPaint(const std::filesystem::path& game, const std::filesystem::path& ini, std::ostream& log)
+void world::ScheduleKenwallPaint(const std::filesystem::path&, const std::filesystem::path&, std::ostream& log)
 {
     image = SteamImage();
     if (!image) {
         log << "Kenwall climate paint skipped. The executable version is unrecognized.\n";
         return;
     }
-    if (jc2::logging::Enabled(ini.c_str(), L"World"))
-        logPath = game / L"JC2CutContentWorld.log";
     if (!jc2::ScheduleStartup("CutContentWorld::InstallKenwallPaint", Install))
         log << "Kenwall climate paint skipped. Asset Composition is unavailable.\n";
 }

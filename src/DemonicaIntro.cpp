@@ -1,4 +1,5 @@
 #include "DemonicaIntro.h"
+#include "RuntimeLog.h"
 #include "SteamBuild.h"
 #include "JC2Audio.h"
 #include "JC2Gameplay.h"
@@ -16,8 +17,9 @@ namespace {
 
 constexpr char introLabel[] = "CutContentWorld::DemonicaIntro";
 const BYTE* image;
-std::filesystem::path banks, logPath;
-unsigned hotkey;
+std::filesystem::path banks;
+unsigned mode{}, wantedMode{};
+unsigned hotkey{}, wantedKey{};
 std::string hotkeyLabel;
 bool atCircuit;
 void* bankMixer;
@@ -103,7 +105,7 @@ enum class Result { Played, Busy, Failed };
 
 Result Failed(const char* detail)
 {
-    jc2::logging::Write(logPath.c_str(), detail);
+    world::runtimeLog.Write(detail);
     return Result::Failed;
 }
 
@@ -151,7 +153,7 @@ Result Play(unsigned sampleId = 1403)
         if (audio->openMemory(mixer, bytes.data(), static_cast<unsigned>(bytes.size()), false, &bank) || !bank)
             return Failed("Demonica's intro could not play. FMOD rejected the stock sample.");
         introBank = bank;
-        jc2::logging::Write(logPath.c_str(), ("Opened Demonica's intro from " + name + ".").c_str());
+        world::runtimeLog.Write(("Opened Demonica's intro from " + name + ".").c_str());
     }
 
     void* sample{};
@@ -163,7 +165,7 @@ Result Play(unsigned sampleId = 1403)
         audio->stop(channel);
         return Failed("Demonica's intro could not play. FMOD could not route the stock sample.");
     }
-    jc2::logging::Write(logPath.c_str(), ("Played Demonica sample " + std::to_string(sampleId) + ".").c_str());
+    world::runtimeLog.Write(("Played Demonica sample " + std::to_string(sampleId) + ".").c_str());
     return Result::Played;
 }
 
@@ -211,6 +213,27 @@ const BYTE* CircuitCar(world::Point& position)
     }
 }
 
+unsigned LapKey(unsigned key)
+{
+    return key > 0 && key < 0xFF && key != VK_CONTROL && key != VK_LCONTROL && key != VK_RCONTROL ? key : VK_F8;
+}
+
+// Applies the requested mode and key between laps.
+void Configure()
+{
+    if (raceCar || (mode == wantedMode && hotkey == wantedKey))
+        return;
+    mode = wantedMode;
+    trial = mode == 2;
+    if (hotkey != wantedKey) {
+        hotkey = wantedKey;
+        hotkeyLabel = KeyLabel(hotkey);
+    }
+    atCircuit = false;
+    pending = 0;
+    world::runtimeLog.Write(("Motor Club mode " + std::to_string(mode) + " with key " + hotkeyLabel + ".").c_str());
+}
+
 unsigned Limit()
 {
     return 180000 - std::min(wins, 4u) * 15000;
@@ -236,7 +259,7 @@ void TrialTick(bool pressed)
         pending = 1404 + std::min(wins, 4u);
         pendingUntil = now + 5000;
         jc2::ShowToast(("Beat " + std::to_string(Limit() / 1000) + " s").c_str());
-        jc2::logging::Write(logPath.c_str(), "Motor Club time trial started.");
+        world::runtimeLog.Write("Motor Club time trial started.");
         return;
     }
     if (pressed || car != raceCar) {
@@ -260,7 +283,7 @@ void TrialTick(bool pressed)
         char text[64];
         std::snprintf(text, sizeof(text), "Lap Complete  %.2f s", lap.elapsed / 1000.0);
         jc2::ShowToast(text);
-        jc2::logging::Write(logPath.c_str(), text);
+        world::runtimeLog.Write(text);
         pending = wins < 5 ? 5178 + wins : 1412;
         ++wins;
     } else {
@@ -274,6 +297,8 @@ bool __cdecl Watch(const MSG* message)
 {
     static bool introduced{};
     static ULONGLONG retryAt{};
+    if (!message)
+        Configure();
     if (message && (!trial || message->message != WM_KEYDOWN || message->wParam != hotkey ||
         (message->lParam & (1L << 30)) || !(GetKeyState(VK_CONTROL) & 0x8000)))
         return true;
@@ -283,7 +308,7 @@ bool __cdecl Watch(const MSG* message)
     }
     if (trial)
         TrialTick(message != nullptr);
-    if (!message && !introduced && !raceCar && GetTickCount64() >= retryAt && OnFootAtCircuit()) {
+    if (!message && mode && !introduced && !raceCar && GetTickCount64() >= retryAt && OnFootAtCircuit()) {
         const auto result = Play();
         introduced = result == Result::Played;
         retryAt = GetTickCount64() + (result == Result::Failed ? 10000 : 500);
@@ -295,29 +320,31 @@ bool __cdecl Watch(const MSG* message)
 
 void world::ScheduleDemonicaIntro(const std::filesystem::path& game, const std::filesystem::path& ini, std::ostream& log)
 {
-    const auto mode = GetPrivateProfileIntW(L"World", L"DemonicaIntro", 2, ini.c_str());
-    if (!mode)
-        return;
-
+    SetDemonicaIntro(GetPrivateProfileIntW(L"World", L"DemonicaIntro", 2, ini.c_str()),
+        GetPrivateProfileIntW(L"World", L"MotorClubKey", VK_F8, ini.c_str()));
+    mode = wantedMode;
+    trial = mode == 2;
+    hotkey = wantedKey;
+    hotkeyLabel = KeyLabel(hotkey);
     image = SteamImage();
     if (!image) {
         log << "Demonica Intro skipped. The executable version is unrecognized.\n";
         return;
     }
-    if (log)
-        logPath = game / L"JC2CutContentWorld.log";
     try {
         course = ReadCircuit(game / L"archives_win32");
-        trial = mode == 2;
     } catch (const std::exception& error) {
         log << "Motor Club skipped. " << error.what() << '\n';
         return;
     }
     banks = game / L"sound" / L"fmod";
-    const auto key = GetPrivateProfileIntW(L"World", L"MotorClubKey", VK_F8, ini.c_str());
-    hotkey = key > 0 && key < 0xFF && key != VK_CONTROL && key != VK_LCONTROL && key != VK_RCONTROL ? key : VK_F8;
-    hotkeyLabel = KeyLabel(hotkey);
-    log << "Motor Club key is " << hotkeyLabel << ".\n";
+    log << "Motor Club mode is " << mode << ". Motor Club key is " << hotkeyLabel << ".\n";
     if (!jc2::ScheduleStartup(introLabel, [] { return jc2::WatchWindow(introLabel, Watch, 250); }))
         log << "Demonica Intro skipped. Asset Composition is unavailable.\n";
+}
+
+void world::SetDemonicaIntro(unsigned value, unsigned key)
+{
+    wantedMode = value;
+    wantedKey = LapKey(key);
 }

@@ -24,4 +24,7 @@ inline BirdTransform SeagullWing(const BirdTransform& body, float flap, float si
 
 void ScheduleSeagulls(const std::filesystem::path& game, const std::filesystem::path& ini, std::ostream& log);
 
+/// Switches between 3D seagulls and the native sprites. Takes effect from the next rendered frame.
+void SetSeagulls(bool enabled);
+
 }

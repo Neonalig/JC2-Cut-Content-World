@@ -1,6 +1,6 @@
 # Cut Content World
 
-Requires Asset Composition 0.10.0 or later. Enable the ZIP in Vortex and deploy. Configure world features in the in-game Mods menu and restart JC2. The mod generates the stock spawn registry and world changes from the installed game. Compatible loose spawn registries are composed from the installed file at startup.
+Requires Asset Composition 0.11.0 or later. Enable the ZIP in Vortex and deploy. Configure world features in the in-game Mods menu. 3D Seagulls, Motor Club, Motor Club Key and Diagnostic Logging apply without a restart. Airport Crew, Demonica Racer, Challenge 32 and Colonel Merdeka need a restart. The mod generates the stock spawn registry and world changes from the installed game. Compatible loose spawn registries are composed from the installed file at startup.
 
 ## Playtest
 
@@ -29,3 +29,10 @@ Motor Club Time Trial is preselected under Race Dialogue (DemonicaIntro=2). Moto
 The time trial uses the original AI path and Demonica's localized race recordings. The new time limits start at 180 seconds and fall by 15 seconds per win to 120 seconds. Progress lasts for the current session. The trial awards no money or campaign progress.
 
 Test a complete lap, a shortcut, a timeout and a second lap after winning. Check for start, result and failure lines when the dialogue channel is free.
+
+## Live Settings
+
+1. Turn on Diagnostic Logging in the Mods menu without restarting. Check JC2CutContentWorld.log gains an `Applied saved settings` line and keeps the startup lines above it.
+2. Near a coastal flock, toggle 3D Seagulls in the Mods menu and resume. Check the birds switch between 3D models and sprites at once.
+3. Start a timed lap, pause and set Motor Club to Introduction. Check the running lap still finishes or cancels normally, then the Time Trial toast no longer appears on the circuit. Set it back to Introduction and Trial and check the toast returns.
+4. Change Motor Club Key mid-session. Check the Time Trial toast and the lap key use the new key without a restart.

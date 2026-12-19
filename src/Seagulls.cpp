@@ -1,4 +1,5 @@
 #include "Seagulls.h"
+#include "RuntimeLog.h"
 #include "SteamBuild.h"
 
 #include "JC2GameplayCall.h"
@@ -7,6 +8,7 @@
 #include "JC2Window.h"
 
 #include <algorithm>
+#include <atomic>
 #include <ostream>
 
 namespace {
@@ -31,7 +33,7 @@ using PlaceModel = void(__thiscall*)(BYTE*, const world::BirdTransform*);
 using SubmitModel = void(__thiscall*)(BYTE*, void*, void*, int, int, int, int);
 
 BYTE* image;
-std::filesystem::path logPath;
+std::atomic<bool> enabled;
 jc2::GameplayCalls hook;
 BYTE* modelManager;
 bool modelFailure, reportedDraw;
@@ -69,7 +71,7 @@ bool PrepareModels(std::array<BYTE*, std::size(meshes)>& models)
             }
             models = {};
             modelFailure = true;
-            jc2::logging::Write(logPath.c_str(), "The stock 3D seagull model could not load. Kept native sprites.");
+            world::runtimeLog.Write("The stock 3D seagull model could not load. Kept native sprites.");
             return false;
         }
     }
@@ -132,7 +134,7 @@ bool DrawGull(const BYTE* bird, void* view)
     }
     if (!reportedDraw) {
         reportedDraw = true;
-        jc2::logging::Write(logPath.c_str(), "Submitted the stock 3D seagull body and wings through the creature renderer.");
+        world::runtimeLog.Write("Submitted the stock 3D seagull body and wings through the creature renderer.");
     }
     return true;
 }
@@ -140,31 +142,33 @@ bool DrawGull(const BYTE* bird, void* view)
 void __fastcall Submit(const BYTE* bird, void*, void* view, void* sprites, int* spriteCount)
 {
     const jc2::HandlerScope handler("CutContentWorld::SubmitSeagull");
-    if (!hook.Active() || !DrawGull(bird, view))
+    if (!hook.Active() || !enabled.load(std::memory_order_relaxed) || !DrawGull(bird, view))
         At<SubmitBird>(birdSubmit)(bird, view, sprites, spriteCount);
 }
 
 bool __cdecl Install()
 {
     const auto installed = hook.Resume(image, sites, birdSubmit - base, &Submit);
-    jc2::logging::Write(logPath.c_str(), installed ? "Installed the 3D seagull renderer." :
+    world::runtimeLog.Write(installed ? "Installed the 3D seagull renderer." :
         "3D seagulls skipped. The native bird submit call has changed.");
     return installed;
 }
 
 }
 
-void world::ScheduleSeagulls(const std::filesystem::path& game, const std::filesystem::path& ini, std::ostream& log)
+void world::SetSeagulls(bool value)
 {
-    if (!GetPrivateProfileIntW(L"World", L"Seagulls3D", 1, ini.c_str()))
-        return;
+    enabled = value;
+}
+
+void world::ScheduleSeagulls(const std::filesystem::path&, const std::filesystem::path& ini, std::ostream& log)
+{
+    enabled = GetPrivateProfileIntW(L"World", L"Seagulls3D", 1, ini.c_str()) != 0;
     image = SteamImage();
     if (!image) {
         log << "3D seagulls skipped. The executable version is unrecognized.\n";
         return;
     }
-    if (log)
-        logPath = game / L"JC2CutContentWorld.log";
     if (!jc2::ScheduleStartup("CutContentWorld::InstallSeagulls", Install))
         log << "3D seagulls skipped. Asset Composition is unavailable.\n";
 }
