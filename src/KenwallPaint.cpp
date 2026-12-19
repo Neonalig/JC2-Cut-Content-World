@@ -1,4 +1,5 @@
 #include "KenwallPaint.h"
+#include "PlayerPosition.h"
 #include "RuntimeLog.h"
 #include "SteamBuild.h"
 
@@ -7,7 +8,6 @@
 #include "JC2Startup.h"
 
 #include <atomic>
-#include <cmath>
 #include <cstring>
 #include <ostream>
 #include <random>
@@ -62,18 +62,13 @@ bool IsDynamicPalette(const BYTE* text)
 
 world::Climate PlayerClimate()
 {
+    float position[3];
+    if (!world::PlayerPosition(image, position))
+        return world::Climate::Other;
     __try {
-        const auto* manager = *At<const BYTE* const*>(0x118FB24);
-        const auto* player = manager ? Read<const BYTE*>(manager, 0x3570) : nullptr;
-        const auto* actor = player ? Read<const BYTE*>(player, 0x48) : nullptr;
         const auto* climate = *At<const BYTE* const*>(0x1381AF8);
-        if (!actor || !climate || Read<const BYTE*>(actor, 0) != At<const BYTE*>(0xEB881C))
+        if (!climate)
             return world::Climate::Other;
-        float position[3];
-        std::memcpy(position, actor + 0x18C, sizeof(position));
-        for (const float axis : position)
-            if (!std::isfinite(axis))
-                return world::Climate::Other;
         const auto zone = (At<ClimateAt>(0xA5EB50)(climate, position) >> 3) & 7;
         return zone <= 3 ? static_cast<world::Climate>(zone) : world::Climate::Other;
     } __except (GetExceptionCode() == EXCEPTION_ACCESS_VIOLATION ? EXCEPTION_EXECUTE_HANDLER : EXCEPTION_CONTINUE_SEARCH) {
