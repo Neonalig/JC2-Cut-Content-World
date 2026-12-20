@@ -8,6 +8,7 @@
 
 #include <algorithm>
 #include <atomic>
+#include <intrin.h>
 #include <ostream>
 
 namespace {
@@ -142,7 +143,7 @@ void __fastcall Submit(const BYTE* bird, void*, void* view, void* sprites, int* 
 {
     const jc2::HandlerScope handler("CutContentWorld::SubmitSeagull");
     if (!hook.Active() || !enabled.load(std::memory_order_relaxed) || !DrawGull(bird, view))
-        At<SubmitBird>(birdSubmit)(bird, view, sprites, spriteCount);
+        hook.Next<SubmitBird>(_ReturnAddress())(bird, view, sprites, spriteCount);
 }
 
 bool __cdecl Install()
