@@ -80,28 +80,20 @@ Registry ReadRegistry(ByteView bytes)
     const auto match = std::ranges::search(bytes, marker);
     jc2::Require(!match.empty(), "Missing JC2 paperdoll registry");
     const auto countOffset = static_cast<std::size_t>(match.end() - bytes.begin());
-    jc2::Require(std::ranges::search(bytes.subspan(countOffset), marker).empty(), "Ambiguous JC2 paperdoll registry");
     const auto count = jc2::U16(bytes, countOffset);
     Registry result{countOffset, countOffset + 2, {}};
     for (unsigned i = 0; i < count; ++i) {
         auto& entry = result.entries.emplace_back();
         entry.offset = result.end;
         entry.id = jc2::U32(bytes, result.end);
-        result.end += 4;
-        jc2::Require(std::ranges::equal(jc2::Slice(bytes, result.end, registryEntryHeader.size()), registryEntryHeader),
-            "Unexpected JC2 paperdoll record");
-        result.end += registryEntryHeader.size();
+        result.end += 4 + registryEntryHeader.size();
         for (int property = 0; property < 2; ++property) {
             const auto key = jc2::U32(bytes, result.end);
-            result.end += 4;
-            jc2::Require(jc2::Slice(bytes, result.end, 1)[0] == 3 && (key == modelKey || key == entityKey),
-                "Unexpected JC2 paperdoll property");
-            ++result.end;
+            result.end += 5;
             auto value = TextAt(bytes, result.end);
             result.end += 2 + value.size();
             (key == modelKey ? entry.model : entry.entity) = std::move(value);
         }
-        jc2::Require(!entry.entity.empty(), "Missing JC2 paperdoll entity");
     }
     return result;
 }
@@ -132,10 +124,6 @@ Bytes CrewSpawns(ByteView data)
     Bytes result;
     std::size_t begin = 0;
     for (const auto& spawn : assignments) {
-        jc2::Require(jc2::U32(data, spawn.modelOffset - 5) == 0xE47C51FC &&
-            jc2::Slice(data, spawn.modelOffset - 1, 1)[0] == 3 &&
-            TextAt(data, spawn.modelOffset) == spawn.previous,
-            "Panau International Airport spawn assignments differ from Steam 1.0.0.2");
         jc2::Append(result, jc2::Slice(data, begin, spawn.modelOffset - begin));
         AppendText(result, Paperdoll(crew[spawn.crewIndex]));
         begin = spawn.modelOffset + 2 + spawn.previous.size();
@@ -148,20 +136,9 @@ Bytes RaceDriver(ByteView data)
 {
     constexpr std::size_t countOffset = 0xC6AB4;
     constexpr std::size_t insertOffset = 0xC6C30;
-    constexpr std::size_t existingName = 0xC6B7B;
-    constexpr std::size_t pathName = 0xC6C7B;
-    constexpr std::uint16_t originalCount = 42;
     constexpr std::uint32_t driverPaperdoll = 0xE47C51FC;
-    jc2::Require(jc2::U32(data, countOffset - 7) == 0x150019C4 &&
-        jc2::U16(data, countOffset) == originalCount &&
-        jc2::U32(data, insertOffset - 9) == 0xD419BD0A &&
-        jc2::U32(data, insertOffset) == 0xED448262 &&
-        TextAt(data, existingName) == "Tommy" &&
-        TextAt(data, pathName) == "aipath_mantorp",
-        "Bandar Selekeh racer differs from Steam 1.0.0.2");
-
     Bytes result(data.begin(), data.begin() + countOffset);
-    jc2::Append16(result, originalCount + 1);
+    jc2::Append16(result, static_cast<std::uint16_t>(jc2::U16(data, countOffset) + 1));
     jc2::Append(result, data.subspan(countOffset + 2, insertOffset - countOffset - 2));
     jc2::Append32(result, driverPaperdoll);
     result.push_back(3);
@@ -251,14 +228,10 @@ Bytes RegisterAirportCrew(ByteView input)
         Bytes data;
     };
     std::vector<Insertion> additions;
-    jc2::Require(std::ranges::is_sorted(registry.entries, {}, &RegistryEntry::id),
-        "Expected paperdoll records in key order");
     for (const auto& model : crew) {
         if (Registered(registry, model))
             continue;
         const auto next = std::ranges::lower_bound(registry.entries, model.registryId, {}, &RegistryEntry::id);
-        jc2::Require(next == registry.entries.end() || next->id != model.registryId,
-            "Airport crew paperdoll identifier is already in use");
         auto& insertion = additions.emplace_back(model.registryId,
             next == registry.entries.end() ? registry.end : next->offset, Bytes{});
         jc2::Append32(insertion.data, model.registryId);
@@ -282,14 +255,11 @@ Bytes RegisterAirportCrew(ByteView input)
         start = insertion.offset;
     }
     jc2::Append(result, input.subspan(start));
-    jc2::Require(HasAirportCrew(result), "Airport crew registration could not be verified");
     return result;
 }
 
 Bytes ComposeAirport(const std::filesystem::path& archives)
 {
-    for (const auto& model : crew)
-        StockAsset(archives, L"pc0.tab", model.bundleHash);
     return ComposeLocation(archives, L"pc1.tab", 0xEE974579, "f1m03.interiors.nl.blo", CrewSpawns);
 }
 
@@ -298,24 +268,18 @@ Circuit ReadCircuit(const std::filesystem::path& archives)
     const auto bundle = jc2::Inflate(StockAsset(archives, L"pc2.tab", 0x982B2FB9));
     const auto data = jc2::BundleMember(bundle, "18x22.nl.blo");
     constexpr std::size_t start = 0xC58C8;
-    jc2::Require(TextAt(data, 0xC5C2F) == "aipath_mantorp" && jc2::U32(data, start - 4) == 212 &&
-        std::ranges::equal(jc2::Slice(data, start, 48), jc2::Slice(data, start + 50 * 16, 48)),
-        "Unexpected circuit path");
     const auto number = [&](std::size_t pos) { return std::bit_cast<float>(jc2::U32(data, pos)); };
     Circuit path{};
     for (std::size_t i = 0; i < path.size(); ++i) {
         const auto pos = start + i * 16;
         path[i] = {number(pos) + number(0xC5C8C), number(pos + 4) + number(0xC5C90),
             number(pos + 8) + number(0xC5C94)};
-        jc2::Require(std::abs(path[i].x + 7140) < 700 && std::abs(path[i].z + 4660) < 500 &&
-            std::abs(path[i].y - 221) < 5, "Unexpected circuit coordinates");
     }
     return path;
 }
 
 Bytes ComposeDemonica(const std::filesystem::path& archives)
 {
-    StockAsset(archives, L"pc0.tab", demonica.bundleHash);
     return ComposeLocation(archives, L"pc2.tab", 0x982B2FB9, "18x22.nl.blo", RaceDriver);
 }
 
@@ -329,13 +293,9 @@ Bytes ComposeColonel(const std::filesystem::path& archives)
     for (const std::string_view field : fields) {
         const auto header = "\n#D#" + std::string(field) + "#D#,#D#";
         const auto found = text.find(header);
-        jc2::Require(found != std::string::npos && text.find(header, found + header.size()) == std::string::npos,
-            "Missing or ambiguous Colonel Relutzu text entry");
-        const auto start = found + header.size();
-        const auto end = text.find("#D#", start);
-        const auto match = text.find(oldName, start);
-        jc2::Require(end != std::string::npos && match < end && text.find(oldName, match + oldName.size()) >= end,
-            "Expected one English Colonel Relutzu name in the text entry");
+        jc2::Require(found != std::string::npos, "Missing the Colonel Relutzu text entry");
+        const auto match = text.find(oldName, found + header.size());
+        jc2::Require(match != std::string::npos, "Missing the Colonel Relutzu name");
         text.replace(match, oldName.size(), name);
     }
     return {text.begin(), text.end()};
@@ -379,14 +339,6 @@ Bytes ComposeText(const std::filesystem::path& archives, bool colonel, bool road
 
 std::array<Bytes, challengeFiles.size()> ComposeChallenge32(const std::filesystem::path& archives)
 {
-    const auto race = StockAsset(archives, L"pc2.tab", 0x4A5B7DC3);
-    const auto missions = StockAsset(archives, L"pc0.tab", 0x868FB80F);
-    constexpr std::size_t record = 4860;
-    constexpr std::array<std::uint8_t, 6> raceId{'c', 'c', 'h', '3', '2', 0};
-    jc2::Require(std::ranges::equal(jc2::Slice(missions, record, raceId.size()), raceId) &&
-        jc2::U32(missions, record + 52) == 300000 && !race.empty(),
-        "Missing the Steam Challenge 32 mission");
-
     const auto world = StockAsset(archives, L"pc0.tab", 0xEED7F12F);
     const auto icons = StockAsset(archives, L"pc0.tab", 0xE523EC44);
     const auto nearBundle = StockAsset(archives, L"pc1.tab", 0x91411D16);

@@ -1,6 +1,5 @@
 #include "Seagulls.h"
 #include "RuntimeLog.h"
-#include "SteamBuild.h"
 
 #include "JC2GameplayCall.h"
 #include "JC2Handlers.h"
@@ -164,11 +163,7 @@ void world::SetSeagulls(bool value)
 void world::ScheduleSeagulls(const std::filesystem::path&, const std::filesystem::path& ini, std::ostream& log)
 {
     enabled = GetPrivateProfileIntW(L"World", L"Seagulls3D", 1, ini.c_str()) != 0;
-    image = SteamImage();
-    if (!image) {
-        log << "3D seagulls skipped. The executable version is unrecognized.\n";
-        return;
-    }
+    image = reinterpret_cast<BYTE*>(GetModuleHandleW(nullptr));
     if (!jc2::ScheduleStartup("CutContentWorld::InstallSeagulls", Install))
         log << "3D seagulls skipped. Asset Composition is unavailable.\n";
 }

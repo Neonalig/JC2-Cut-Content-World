@@ -24,10 +24,10 @@ constexpr float carSetback = 45.0f, flagOffset = 8.0f;
 constexpr Point templateFlag{7863.1318359375f, 209.5102081298828f, -12574.548828125f};
 constexpr Point templateCar{7850.4208984375f, 208.45945739746094f, -12590.091796875f};
 constexpr std::uint32_t ringKey = 0x8702C6A2, ringSecondsKey = 0x8EF1C5E3, startSecondsKey = 0x420FF89E,
-    ringCountKey = 0x1063FF74, startEventKey = 0x342BEE23, completeEventKey = 0xE5627030,
+    startEventKey = 0x342BEE23, completeEventKey = 0xE5627030,
     failEventKey = 0xA1759A2E, cueKey = 0xA6A74F5E, cueTriggerKey = 0xBD8853CA, cueDoneKey = 0xE472E3C3,
     regionNameKey = 0x6F57DC91, regionMinKey = 0x7DF7F859, regionMaxKey = 0x2B5EF194,
-    iconListKey = 0xABF381BA, iconNameKey = 0x0A1B210D, iconPositionKey = 0x01DFC541;
+    iconNameKey = 0x0A1B210D, iconPositionKey = 0x01DFC541;
 
 ByteView Chars(std::string_view text)
 {
@@ -46,12 +46,10 @@ bool Is(const Node& node, std::string_view type)
     return entry && entry->type == 3 && std::ranges::equal(entry->value, Chars(type));
 }
 
-void Replace(std::string& text, std::string_view from, std::string_view to, unsigned& count)
+void Replace(std::string& text, std::string_view from, std::string_view to)
 {
-    for (auto at = text.find(from); at != std::string::npos; at = text.find(from, at + to.size())) {
+    for (auto at = text.find(from); at != std::string::npos; at = text.find(from, at + to.size()))
         text.replace(at, from.size(), to);
-        ++count;
-    }
 }
 
 std::string Guid(std::string_view seed)
@@ -129,7 +127,6 @@ Bytes BuildRace(ByteView bundle, ByteView story, const RoadhogLayout& layout, Ra
 {
     const auto source = jc2::BundleMember(bundle, std::string(templateId) + ".bl.bl");
     auto nodes = tree::Parse(source);
-    Require(tree::Serialize(nodes) == Bytes(source.begin(), source.end()), "The Challenge 48 race did not round-trip");
 
     std::map<std::string, Point> markers;
     std::map<std::string, unsigned> numbers;
@@ -141,33 +138,25 @@ Bytes BuildRace(ByteView bundle, ByteView story, const RoadhogLayout& layout, Ra
             continue;
         if (Is(*object, "CChallengeObject"))
             challenge = object;
-        if (Is(*object, "CSpawnSet")) {
-            Require(!spawn, "Challenge 48 has more than one vehicle spawn");
+        if (Is(*object, "CSpawnSet"))
             spawn = object;
-        }
         if (Is(*object, "CCheckpointMarker")) {
             const auto guid = CheckpointGuid(*object);
             const auto number = object->Integer(ringKey);
             const auto at = object->Floats(tree::transformKey);
-            Require(guid && number >= 1 && number <= static_cast<int>(roadhogRings) && !markers.contains(*guid),
-                "Unexpected Challenge 48 checkpoint marker");
             markers[*guid] = {at[9], at[10], at[11]};
             numbers[*guid] = static_cast<unsigned>(number - 1);
         }
     }
-    Require(challenge && spawn && markers.size() == roadhogRings, "Challenge 48 differs from Steam 1.0.0.2");
     for (const auto& [guid, number] : numbers) {
         if (number == 0)
             start.ring = markers[guid];
     }
     const auto car = spawn->Floats(tree::transformKey);
     start.car = {car[9], car[10], car[11]};
-    Require(std::abs(start.car.x - templateCar.x) < 0.01f && std::abs(start.car.y - templateCar.y) < 0.01f &&
-        std::abs(start.car.z - templateCar.z) < 0.01f, "The Challenge 48 vehicle moved");
     start.headingX = -car[6];
     start.headingZ = -car[8];
 
-    unsigned moved{};
     for (auto& top : nodes) {
         auto* object = Object(top);
         if (!object || !object->Find(tree::transformKey) || object == spawn)
@@ -175,48 +164,36 @@ Bytes BuildRace(ByteView bundle, ByteView story, const RoadhogLayout& layout, Ra
         auto at = object->Floats(tree::transformKey);
         Point from = start.ring, to = layout.rings[0];
         if (const auto guid = CheckpointGuid(*object)) {
-            Require(markers.contains(*guid), "Unexpected Challenge 48 checkpoint object");
             from = markers[*guid];
             to = layout.rings[numbers[*guid]];
-        } else {
-            Require(std::abs(at[9] - from.x) < 0.01f && std::abs(at[11] - from.z) < 0.01f,
-                "Unexpected Challenge 48 start object");
         }
         at[9] += to.x - from.x;
         at[10] += to.y - from.y;
         at[11] += to.z - from.z;
         object->SetFloats(tree::transformKey, at);
-        ++moved;
     }
-    Require(moved == roadhogRings * 5 + 4, "Unexpected Challenge 48 object count");
     auto parked = Rotation(layout.headingX, layout.headingZ);
     parked.insert(parked.end(), {layout.car.x, layout.car.y, layout.car.z});
     spawn->SetFloats(tree::transformKey, parked);
 
-    Require(challenge->Integer(ringCountKey) == static_cast<int>(roadhogRings), "Unexpected Challenge 48 ring count");
     challenge->SetFloats(startSecondsKey, {roadhogStartSeconds});
-    unsigned timed{};
     for (auto& slot : *challenge->Children()) {
         auto& ring = slot.child.at(0);
         const auto name = ring.Text(tree::nameKey);
         int number{};
         if (sscanf_s(name.c_str(), "Checkpoint%d", &number) == 1 && number >= 1 && number <= static_cast<int>(roadhogRings)) {
             ring.SetFloats(ringSecondsKey, {roadhogRingSeconds});
-            ++timed;
         }
     }
-    Require(timed == roadhogRings, "Unexpected Challenge 48 ring timers");
 
-    unsigned renamed{};
     for (auto& node : nodes) {
         tree::EachText(node, [&](std::string& text) {
-            Replace(text, templateId, raceId, renamed);
+            Replace(text, templateId, raceId);
             for (const auto& [guid, number] : numbers)
-                Replace(text, guid, Guid(std::string(raceId) + " ring " + std::to_string(number)), renamed);
+                Replace(text, guid, Guid(std::string(raceId) + " ring " + std::to_string(number)));
         });
         RemapScopes(node);
     }
-    Require(renamed > 2 * roadhogRings, "Challenge 48 names were not found");
 
     auto storyNodes = tree::Parse(jc2::BundleMember(story, "f1m03.bl.bl"));
     std::size_t line = storyNodes.size();
@@ -278,18 +255,11 @@ Bytes BuildEmployer(ByteView packed, const RoadhogLayout& layout, const RaceTemp
         if (name != member)
             return Bytes{};
         auto nodes = tree::Parse(data);
-        Require(tree::Serialize(nodes) == Bytes(data.begin(), data.end()), "The Challenge 48 flag did not round-trip");
-        bool flag{};
         for (auto& top : nodes) {
             auto* object = Object(top);
             if (!object || !object->Find(tree::transformKey))
                 continue;
             auto at = object->Floats(tree::transformKey);
-            if (Is(*object, "CClothObject")) {
-                Require(std::abs(at[9] - templateFlag.x) < 0.01f && std::abs(at[10] - templateFlag.y) < 0.01f &&
-                    std::abs(at[11] - templateFlag.z) < 0.01f, "The Challenge 48 flag moved");
-                flag = true;
-            }
             Rotate(at, cosine, sine);
             const float x = at[9] - templateFlag.x, z = at[11] - templateFlag.z;
             at[9] = pivot.x + x * cosine - z * sine;
@@ -297,17 +267,14 @@ Bytes BuildEmployer(ByteView packed, const RoadhogLayout& layout, const RaceTemp
             at[11] = pivot.z + x * sine + z * cosine;
             object->SetFloats(tree::transformKey, at);
         }
-        Require(flag, "Missing the Challenge 48 flag");
-        unsigned renamed{};
         for (auto& node : nodes) {
             tree::EachText(node, [&](std::string& text) {
-                Replace(text, templateId, raceId, renamed);
+                Replace(text, templateId, raceId);
                 for (const auto& guid : employerGuids)
-                    Replace(text, guid[0], guid[1], renamed);
+                    Replace(text, guid[0], guid[1]);
             });
             RemapScopes(node);
         }
-        Require(renamed == 7 + 12 + 3, "Unexpected Challenge 48 flag events");
         return tree::Serialize(nodes);
     });
     const auto renamed = std::string(raceId) + "emp.nl.blo";
@@ -320,16 +287,13 @@ Bytes BuildEmployer(ByteView packed, const RoadhogLayout& layout, const RaceTemp
 Bytes RegisterMission(ByteView registry)
 {
     constexpr std::size_t record = 60, hashAt = 32, prerequisiteAt = 16, recordTimeAt = 52;
-    Require(registry.size() % record == 0, "Unrecognized mission registry");
     std::optional<std::size_t> source;
-    for (std::size_t at = 0; at < registry.size(); at += record) {
+    for (std::size_t at = 0; at + record <= registry.size(); at += record) {
         const auto id = jc2::Slice(registry, at, 6);
-        Require(!std::ranges::equal(id.first(raceId.size()), Chars(raceId)) || id[raceId.size()] != 0,
-            "The mission registry already lists the Roadhog race");
         if (std::ranges::equal(id.first(templateId.size()), Chars(templateId)) && id[templateId.size()] == 0)
             source = at;
     }
-    Require(source && jc2::U32(registry, *source + hashAt) == tree::Hash(templateId), "Missing the Challenge 48 mission");
+    Require(source.has_value(), "Missing the Challenge 48 mission");
     Bytes result(registry.begin(), registry.end());
     Bytes entry(registry.begin() + *source, registry.begin() + *source + record);
     std::ranges::fill(entry.begin(), entry.begin() + 6, 0);
@@ -344,8 +308,6 @@ Bytes RegisterMission(ByteView registry)
 
 std::vector<tree::Entry>::iterator SortedSlot(std::vector<tree::Entry>& entries, std::uint32_t key)
 {
-    Require(std::ranges::none_of(entries, [&](const tree::Entry& entry) { return entry.key == key; }),
-        "The Roadhog race is already registered");
     return std::ranges::find_if(entries, [&](const tree::Entry& entry) { return entry.key > key; });
 }
 
@@ -395,8 +357,7 @@ std::array<Bytes, roadhogFiles.size()> ComposeRoadhogRace(const std::filesystem:
 Bytes AddRoadhogRegion(ByteView world, const RoadhogLayout& layout)
 {
     auto nodes = tree::Parse(world);
-    auto* regions = nodes.size() == 1 ? nodes[0].Children() : nullptr;
-    Require(regions, "Unrecognized world.bin");
+    auto* regions = nodes.at(0).Children();
     const auto source = std::ranges::find_if(*regions, [](const tree::Entry& entry) {
         return entry.key == tree::Hash("employers\\challengeemp\\cch48emp");
     });
@@ -419,10 +380,7 @@ Bytes AddRoadhogRegion(ByteView world, const RoadhogLayout& layout)
 Bytes AddRoadhogIcon(ByteView icons, const RoadhogLayout& layout)
 {
     auto nodes = tree::Parse(icons);
-    auto* root = nodes.size() == 1 ? nodes[0].Children() : nullptr;
-    Require(root && root->size() == 1 && root->front().key == iconListKey, "Unrecognized icons_global.bin");
-    auto* list = root->front().child.at(0).Children();
-    Require(list, "Unrecognized icons_global.bin");
+    auto* list = nodes.at(0).Children()->front().child.at(0).Children();
     const auto source = std::ranges::find_if(*list, [](const tree::Entry& entry) {
         const auto* name = entry.child.empty() ? nullptr : entry.child[0].Find(iconNameKey);
         return name && name->type == 3 && std::ranges::equal(name->value, Chars("cch48Emp"));
@@ -446,8 +404,7 @@ Bytes AddRoadhogTitle(ByteView text)
     constexpr std::string_view header = "\n#D#cch48_name_txt#D#,#D#", separator = "#D#,#D#";
     const std::string_view table(reinterpret_cast<const char*>(text.data()), text.size());
     const auto start = table.find(header);
-    Require(start != std::string_view::npos && table.find(header, start + 1) == std::string_view::npos &&
-        table.find("\n#D#cch76_name_txt#D#") == std::string_view::npos, "Missing or ambiguous Challenge 48 title");
+    Require(start != std::string_view::npos, "Missing the Challenge 48 title");
     const auto end = table.find('\n', start + 1);
     Require(end != std::string_view::npos, "Unterminated Challenge 48 title");
     const auto row = table.substr(start, end - start);

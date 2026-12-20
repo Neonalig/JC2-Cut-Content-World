@@ -40,6 +40,12 @@ Back up your save first. The race adds a mission record, so the challenge total 
 
 When uninstalling, remove the mod's JC2CutContentWorld-generated folder in dropzone if it remains.
 
+## Startup Check
+
+1. Turn on Diagnostic Logging, restart and load a save.
+2. Check JC2CutContentWorld.log has a `published from the installed game` line for each enabled asset feature, plus `Installed the 3D seagull renderer`, `Installed the Kenwall climate paint` and `Installed the military base heat response`.
+3. Any `skipped` line should name a loose override from another mod. Share the log if one names anything else.
+
 ## Live Settings
 
 1. Turn on Diagnostic Logging in the Mods menu without restarting. Check JC2CutContentWorld.log gains an `Applied saved settings` line and keeps the startup lines above it.

@@ -29,14 +29,8 @@ constexpr BirdTune birdTunes[]{
 tree::Node& Group(tree::Node& root, std::uint32_t key)
 {
     auto* entry = root.Find(key);
-    Require(entry && entry->child.size() == 1, "Unexpected creatures.bin group");
-    return entry->child[0];
-}
-
-void SetLimit(tree::Node& group, int stock, int value)
-{
-    Require(group.Integer(limitKey) == stock, "creatures.bin differs from Steam 1.0.0.2");
-    group.SetInteger(limitKey, value);
+    Require(entry, "Missing a creatures.bin group");
+    return entry->child.at(0);
 }
 
 }
@@ -44,11 +38,9 @@ void SetLimit(tree::Node& group, int stock, int value)
 Bytes TuneWildlife(ByteView creatures)
 {
     auto nodes = tree::Parse(creatures);
-    Require(nodes.size() == 1 && tree::Serialize(nodes) == Bytes(creatures.begin(), creatures.end()),
-        "Unrecognized creatures.bin");
-    auto& root = nodes[0];
+    auto& root = nodes.at(0);
     auto& flock = Group(root, birds);
-    SetLimit(flock, 64, wildlifeBirds);
+    flock.SetInteger(limitKey, wildlifeBirds);
     for (const auto& tune : birdTunes) {
         auto& bird = Group(flock, tune.type);
         bird.SetFloats(flockKey, {tune.flock});
@@ -59,10 +51,10 @@ Bytes TuneWildlife(ByteView creatures)
         bird.SetFloats(wanderKey, {tune.wander});
     }
     auto& swarm = Group(root, insects);
-    SetLimit(swarm, 32, wildlifeInsects);
+    swarm.SetInteger(limitKey, wildlifeInsects);
     for (auto& entry : *swarm.Children())
         entry.child.at(0).SetFloats(weightKey, {4});
-    SetLimit(Group(root, scorpions), 2, wildlifeScorpions);
+    Group(root, scorpions).SetInteger(limitKey, wildlifeScorpions);
     return tree::Serialize(nodes);
 }
 

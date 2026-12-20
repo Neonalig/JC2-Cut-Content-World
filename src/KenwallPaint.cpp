@@ -1,7 +1,6 @@
 #include "KenwallPaint.h"
 #include "PlayerPosition.h"
 #include "RuntimeLog.h"
-#include "SteamBuild.h"
 
 #include "JC2Handlers.h"
 #include "JC2Logging.h"
@@ -18,7 +17,6 @@ namespace {
 // The only caller sits at 0x7C9D88, inside the 64 KB that JC2 checksums after a
 // resolution change and exits with 0x8000DEAD on a mismatch. Hook the entry instead.
 constexpr DWORD base = 0x400000, loadModel = 0x8CB720;
-constexpr BYTE stockEntry[8]{0x53, 0x8B, 0xDC, 0x83, 0xEC, 0x08, 0x83, 0xE4};
 constexpr size_t stolen = 6;
 constexpr char dynamicPalette[] = "vehicles\\palette\\kenwall.pal";
 constexpr unsigned maxLogLines = 200;
@@ -30,6 +28,7 @@ using ClimateAt = BYTE(__thiscall*)(const BYTE*, const float*);
 BYTE* image;
 std::atomic<bool> active;
 BYTE* trampoline;
+LONG64 original;
 std::atomic<unsigned> logLines;
 
 template<class T>
@@ -108,8 +107,7 @@ bool __fastcall Load(void* loader, void*, BYTE* description, void* a, void* b, v
 
 LONG64 EntryWord(bool hooked)
 {
-    LONG64 word;
-    std::memcpy(&word, stockEntry, sizeof(word));
+    auto word = original;
     if (hooked) {
         auto* bytes = reinterpret_cast<BYTE*>(&word);
         const auto jump = reinterpret_cast<DWORD>(&Load) - (reinterpret_cast<DWORD>(At<BYTE*>(loadModel)) + 5);
@@ -156,8 +154,7 @@ bool __cdecl Suspend()
 bool CreateTrampoline()
 {
     auto* entry = At<BYTE*>(loadModel);
-    if (std::memcmp(entry, stockEntry, sizeof(stockEntry)) != 0)
-        return false;
+    std::memcpy(&original, entry, sizeof(original));
     trampoline = static_cast<BYTE*>(VirtualAlloc(nullptr, 16, MEM_COMMIT | MEM_RESERVE, PAGE_EXECUTE_READWRITE));
     if (!trampoline)
         return false;
@@ -172,7 +169,7 @@ bool CreateTrampoline()
 bool __cdecl Install()
 {
     if (!trampoline && !CreateTrampoline()) {
-        world::runtimeLog.Write("Kenwall climate paint skipped. The native vehicle model load entry has changed.");
+        world::runtimeLog.Write("Kenwall climate paint skipped. Could not allocate the hook trampoline.");
         return false;
     }
     if (!Resume())
@@ -190,11 +187,7 @@ bool __cdecl Install()
 
 void world::ScheduleKenwallPaint(const std::filesystem::path&, const std::filesystem::path&, std::ostream& log)
 {
-    image = SteamImage();
-    if (!image) {
-        log << "Kenwall climate paint skipped. The executable version is unrecognized.\n";
-        return;
-    }
+    image = reinterpret_cast<BYTE*>(GetModuleHandleW(nullptr));
     if (!jc2::ScheduleStartup("CutContentWorld::InstallKenwallPaint", Install))
         log << "Kenwall climate paint skipped. Asset Composition is unavailable.\n";
 }

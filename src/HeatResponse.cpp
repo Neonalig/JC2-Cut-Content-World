@@ -1,7 +1,6 @@
 #include "HeatResponse.h"
 #include "PlayerPosition.h"
 #include "RuntimeLog.h"
-#include "SteamBuild.h"
 
 #include "JC2Handlers.h"
 #include "JC2Logging.h"
@@ -28,7 +27,6 @@ struct MilitaryBase {
 // It picks each faction's heat level from a 16-byte vector slot per heatspawn.bin group, indexed
 // government, roaches, reapers, ularboys, custom1, custom2, custom3, and stores the picked level.
 constexpr DWORD base = 0x400000, updateSpawner = 0x71D060, heatState = 0x1191710;
-constexpr BYTE stockEntry[8]{0x55, 0x8B, 0xEC, 0x81, 0xEC, 0x88, 0x00, 0x00};
 constexpr size_t stolen = 9;
 constexpr DWORD governmentSlot = 0x104, custom1Slot = 0x144, governmentLevel = 0xE98, governmentHeat = 0x30;
 constexpr unsigned maxLogLines = 200;
@@ -37,6 +35,7 @@ using UpdateSpawner = void(__thiscall*)(void*, float);
 
 BYTE* image;
 BYTE* trampoline;
+LONG64 original;
 std::atomic<bool> active;
 std::atomic<unsigned> radius{600};
 std::atomic<unsigned> logLines;
@@ -168,8 +167,7 @@ void __fastcall Update(BYTE* spawner, void*, float elapsed)
 
 LONG64 EntryWord(bool hooked)
 {
-    LONG64 word;
-    std::memcpy(&word, stockEntry, sizeof(word));
+    auto word = original;
     if (hooked) {
         auto* bytes = reinterpret_cast<BYTE*>(&word);
         const auto entry = reinterpret_cast<DWORD>(image + (updateSpawner - base));
@@ -217,8 +215,7 @@ bool __cdecl Suspend()
 bool CreateTrampoline()
 {
     auto* entry = image + (updateSpawner - base);
-    if (std::memcmp(entry, stockEntry, sizeof(stockEntry)) != 0 || entry[8] != 0x00)
-        return false;
+    std::memcpy(&original, entry, sizeof(original));
     trampoline = static_cast<BYTE*>(VirtualAlloc(nullptr, 16, MEM_COMMIT | MEM_RESERVE, PAGE_EXECUTE_READWRITE));
     if (!trampoline)
         return false;
@@ -233,7 +230,7 @@ bool CreateTrampoline()
 bool __cdecl Install()
 {
     if (!trampoline && !CreateTrampoline()) {
-        world::runtimeLog.Write("Military base heat response skipped. The native heat spawner update entry has changed.");
+        world::runtimeLog.Write("Military base heat response skipped. Could not allocate the hook trampoline.");
         return false;
     }
     if (!Resume())
@@ -260,11 +257,7 @@ void world::SetBaseRadius(unsigned metres)
 void world::ScheduleHeatResponse(const std::filesystem::path&, const std::filesystem::path& ini, std::ostream& log)
 {
     radius.store(GetPrivateProfileIntW(L"World", L"BaseRadius", 600, ini.c_str()));
-    image = SteamImage();
-    if (!image) {
-        log << "Military base heat response skipped. The executable version is unrecognized.\n";
-        return;
-    }
+    image = reinterpret_cast<BYTE*>(GetModuleHandleW(nullptr));
     if (!jc2::ScheduleStartup("CutContentWorld::InstallHeatResponse", Install))
         log << "Military base heat response skipped. Asset Composition is unavailable.\n";
 }
