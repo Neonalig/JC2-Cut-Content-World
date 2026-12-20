@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.21)
-project(JC2CutContentWorld VERSION 0.10.4 LANGUAGES CXX)
+project(CutContentWorld VERSION 0.10.5 LANGUAGES CXX)
 
 if(NOT MSVC OR NOT CMAKE_SIZEOF_VOID_P EQUAL 4)
     message(FATAL_ERROR "Build with MSVC for Win32.")
@@ -13,14 +13,14 @@ target_link_libraries(WorldAssets PRIVATE ZLIB::ZLIB)
 target_compile_features(WorldAssets PUBLIC cxx_std_20)
 target_compile_options(WorldAssets PRIVATE /W4 /WX /permissive- /utf-8)
 
-add_library(JC2CutContentWorld MODULE src/Plugin.cpp src/Seagulls.cpp src/KenwallPaint.cpp src/HeatResponse.cpp
+add_library(CutContentWorld MODULE src/Plugin.cpp src/Seagulls.cpp src/KenwallPaint.cpp src/HeatResponse.cpp
     src/WildlifeCensus.cpp)
-target_include_directories(JC2CutContentWorld PRIVATE "../Asset Composition/sdk")
-target_link_libraries(JC2CutContentWorld PRIVATE WorldAssets)
-target_compile_options(JC2CutContentWorld PRIVATE /W4 /WX /permissive- /utf-8)
-target_compile_definitions(JC2CutContentWorld PRIVATE WIN32_LEAN_AND_MEAN NOMINMAX)
-target_link_options(JC2CutContentWorld PRIVATE "/PDBALTPATH:JC2CutContentWorld.pdb")
-set_target_properties(JC2CutContentWorld PROPERTIES SUFFIX ".asi")
+target_include_directories(CutContentWorld PRIVATE "../Asset Composition/sdk")
+target_link_libraries(CutContentWorld PRIVATE WorldAssets)
+target_compile_options(CutContentWorld PRIVATE /W4 /WX /permissive- /utf-8)
+target_compile_definitions(CutContentWorld PRIVATE WIN32_LEAN_AND_MEAN NOMINMAX)
+target_link_options(CutContentWorld PRIVATE "/PDBALTPATH:CutContentWorld.pdb")
+set_target_properties(CutContentWorld PROPERTIES SUFFIX ".asi")
 
 add_executable(WorldTool src/WorldTool.cpp)
 target_link_libraries(WorldTool PRIVATE WorldAssets)
@@ -52,7 +52,7 @@ if(BUILD_TESTING)
     endif()
 endif()
 
-install(TARGETS JC2CutContentWorld LIBRARY DESTINATION .)
+install(TARGETS CutContentWorld LIBRARY DESTINATION .)
 
 include("${CMAKE_CURRENT_SOURCE_DIR}/../Asset Composition/sdk/JC2Settings.cmake")
 jc2_install_settings("${CMAKE_CURRENT_SOURCE_DIR}/jc2.cut-content-world.jc2settings.json")

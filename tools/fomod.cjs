@@ -12,10 +12,10 @@ const info = {
 };
 
 const cover = 'fomod\\cover.png';
-const plugin = 'JC2CutContentWorld.asi';
+const plugin = 'CutContentWorld.asi';
 const ini = 'JC2CutContentWorld.ini';
 const registry = 'dropzone\\spawnsettings.bin';
-const install = 'JC2CutContentWorld-Install.md';
+const install = 'CutContentWorld-Install.md';
 const variants = [
   ['Improved AI', 'Use the crew with the Enhanced Edition Improved AI spawn settings. Load after Enhanced Edition.', 'Recommended',
     file('fomod\\Options\\Enhanced\\spawnsettings.bin', registry)],

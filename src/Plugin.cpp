@@ -22,7 +22,7 @@
 namespace {
 
 namespace fs = std::filesystem;
-constexpr auto generatedFolder = L"JC2CutContentWorld-generated";
+constexpr auto generatedFolder = L"CutContentWorld-generated";
 constexpr char settingsLabel[] = "CutContentWorld::Settings";
 
 // Runtime settings as last applied. The asset settings only take effect at startup.
@@ -105,7 +105,7 @@ void Prepare(const fs::path& game, const Feature& feature, std::ostream& log, co
     const auto dropzone = game / L"dropzone";
     const auto generated = dropzone / generatedFolder;
     const auto output = generated / feature.asset;
-    const auto staging = game / (L"JC2CutContentWorld-" + std::wstring(feature.asset) + L"-" +
+    const auto staging = game / (L"CutContentWorld-" + std::wstring(feature.asset) + L"-" +
         std::to_wstring(GetCurrentProcessId()) + L".tmp");
     try {
         CheckPath(dropzone);
@@ -207,7 +207,7 @@ void PrepareChallenges(const fs::path& game, bool challenge32, bool roadhog, std
     std::vector<fs::path> targets, staging;
     for (const auto name : names) {
         targets.push_back(generated / name);
-        staging.push_back(game / (L"JC2CutContentWorld-" + std::wstring(name) + L"-" +
+        staging.push_back(game / (L"CutContentWorld-" + std::wstring(name) + L"-" +
             std::to_wstring(GetCurrentProcessId()) + L".tmp"));
     }
     const bool enabled = challenge32 || roadhog;
@@ -274,19 +274,19 @@ void Load(const fs::path& game)
     applied = RuntimeSettings::Read(ini);
     std::ofstream log;
     if (applied.logging)
-        log.open(game / L"JC2CutContentWorld.log", std::ios::trunc);
-    world::runtimeLog.Begin((game / L"JC2CutContentWorld.log").c_str(), false);
+        log.open(game / L"CutContentWorld.log", std::ios::trunc);
+    world::runtimeLog.Begin((game / L"CutContentWorld.log").c_str(), false);
     world::runtimeLog.Enable(applied.logging);
     const auto generated = game / L"dropzone" / generatedFolder;
     const auto registryOutput = generated / world::spawnRegistry;
-    const auto looseRoot = game / L"JC2AssetComposition" / L"generated-loose";
+    const auto looseRoot = game / L"AssetComposition" / L"generated-loose";
     const auto looseRegistry = looseRoot / L"world" / world::spawnRegistry;
     fs::path composedRegistry;
     try {
         CheckPath(game / L"dropzone");
         CheckPath(generated);
         CheckPath(registryOutput);
-        CheckPath(game / L"JC2AssetComposition");
+        CheckPath(game / L"AssetComposition");
         CheckPath(looseRoot);
         CheckPath(looseRegistry.parent_path());
         CheckPath(looseRegistry);

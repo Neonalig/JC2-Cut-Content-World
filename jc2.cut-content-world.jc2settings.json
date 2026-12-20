@@ -4,7 +4,7 @@
   "name": "Cut Content World",
   "section": "World",
   "legacy": "JC2CutContentWorld.ini",
-  "asi": "JC2CutContentWorld.asi",
+  "asi": "CutContentWorld.asi",
   "frameworkVersion": "0.16.0",
   "settings": [
     {"key":"AirportCrew","label":"Airport Crew","default":"1","description":"Populate Panau International Airport using the unused crew models.","choices":[{"value":"0","label":"Disabled","chip":"Vanilla","description":"Keep the original airport civilians."},{"value":"1","label":"Enabled","chip":"Recommended","description":"Restore two pilot and two flight attendant models at existing civilian positions."}],"apply":"restart"},

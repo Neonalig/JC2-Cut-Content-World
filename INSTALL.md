@@ -5,12 +5,12 @@ Requires Asset Composition 0.16.0 or later. Enable the ZIP in Vortex and deploy.
 ## Playtest
 
 1. Deploy and start the game. Visit Panau International Airport and look for pilots and flight attendants inside the terminal. Check both groups of civilians west of the airport map marker, near **9235, 12775** and **9317, 12718**.
-2. Confirm the crew use the same idle actions, react normally to heat, and reappear after leaving and returning. Check the airport again during the Roaches mission at the terminal. Share JC2CutContentWorld.log with any issue.
+2. Confirm the crew use the same idle actions, react normally to heat, and reappear after leaving and returning. Check the airport again during the Roaches mission at the terminal. Share CutContentWorld.log with any issue.
 
 **Demonica Roadhog** puts Demonica in one of the existing cars circling Bandar Selekeh near **9170, 11410**. Follow the cars through a lap and check that she follows the circuit with the other drivers. If the cars get stuck or Demonica does not appear, leave and return to reload the area.
 
 
-**Roadhog Race** adds a start flag and tyre stack near **9141, 11691** on the Bandar Selekeh circuit, with a sports car parked beside it. It needs a restart and is available after the first Agency mission. Turn on Diagnostic Logging and check JC2CutContentWorld.log for `Roadhog Race published from the installed game`.
+**Roadhog Race** adds a start flag and tyre stack near **9141, 11691** on the Bandar Selekeh circuit, with a sports car parked beside it. It needs a restart and is available after the first Agency mission. Turn on Diagnostic Logging and check CutContentWorld.log for `Roadhog Race published from the installed game`.
 
 1. Find the new challenge icon on the PDA map. Walk to the flag and accept the race. Check the title reads Bandar Selekeh Circuit.
 2. Get in the parked car and drive through the first ring. Check the timer starts and Demonica's introduction plays with a subtitle.
@@ -24,7 +24,7 @@ Back up your save first. The race adds a mission record, so the challenge total 
 
 **3D Seagulls** requires Asset Composition. Watch a coastal flock from within 90 metres. Check that the body and both wings follow the same bird through turns, and watch the transition to distant sprites. Enhanced Edition's wildlife settings apply normally.
 
-**Wildlife** needs a restart. The default preset is Lived In. Turn on Diagnostic Logging and check JC2CutContentWorld.log for `Wildlife published from the installed game` and the `Wildlife preset Lived In` line listing counts, speed and ranges. A census line follows every minute while a save is loaded: it gives your position, climate zone, live birds and insects with those near you, fish and scorpions. Share a few census lines from each place below.
+**Wildlife** needs a restart. The default preset is Lived In. Turn on Diagnostic Logging and check CutContentWorld.log for `Wildlife published from the installed game` and the `Wildlife preset Lived In` line listing counts, speed and ranges. A census line follows every minute while a save is loaded: it gives your position, climate zone, live birds and insects with those near you, fish and scorpions. Share a few census lines from each place below.
 
 1. **Beach.** Stand on a beach or a river bank in the daytime. Within a minute, check gulls fly low over the shore and water and the census shows gulls within 100 m. Drive along the coast road at 80-100 km/h and check new gulls keep appearing ahead.
 2. **Jungle.** Walk into the jungle. Check small birds flit near the canopy, butterflies and dragonflies hover near plants, and the census shows insects within 30 m. Look for the new crane fly and yellow brimstone butterfly.
@@ -38,25 +38,25 @@ A loose creatures.bin, such as Enhanced Edition's More Wildlife, takes priority 
 
 **Colonel Ken Merdeka** is the original name of Colonel Relutzu, still referenced in Colonel Lee's PDA entry. The option uses it in the English PDA title, biography, and assassination notification. Check the colonel at Pulau Ombak Ribut. This option skips the patch when another loose localization override is installed.
 
-**Kenwall Climate Paint** needs Cut Content Vehicles with Kenwall Paint set to Dynamic Paint. Turn on Diagnostic Logging. Find Kenwall fire trucks in the snowy mountains, the desert and the jungle. Snow trucks should be mostly grey, desert trucks mostly yellow, and jungle trucks either. Share the Kenwall lines from JC2CutContentWorld.log, including any line saying the climate paint was skipped.
+**Kenwall Climate Paint** needs Cut Content Vehicles with Kenwall Paint set to Dynamic Paint. Turn on Diagnostic Logging. Find Kenwall fire trucks in the snowy mountains, the desert and the jungle. Snow trucks should be mostly grey, desert trucks mostly yellow, and jungle trucks either. Share the Kenwall lines from CutContentWorld.log, including any line saying the climate paint was skipped.
 
 **Military Base Response** needs Panau Police and Cut Content Vehicles with Police Response set to Military Near Bases. Base Response Radius shows in the Mods menu only while the Panau Police heatspawn.bin is deployed. Turn on Diagnostic Logging.
 
-1. Check JC2CutContentWorld.log for `Installed the military base heat response` and, after loading a save, `The heat table fills custom1`.
+1. Check CutContentWorld.log for `Installed the military base heat response` and, after loading a save, `The heat table fills custom1`.
 2. Raise heat inside a military base, for example Kem Komander Sutherland near **7365, 19214**. Check police and military vehicles respond, and the log line reports the distance and `Swapped in the custom1 group`.
 3. Lose the heat. Check the log reports `Restored the police government group`.
 4. Raise heat in a town well away from bases. Check only police respond and the log reports `Kept the police government group`.
 5. Lower Base Response Radius and repeat step 2 from the base edge to check the radius applies without a restart.
 
-When uninstalling, remove the mod's JC2CutContentWorld-generated folder in dropzone if it remains.
+When uninstalling, remove the mod's CutContentWorld-generated folder in dropzone if it remains.
 
 ## Startup Check
 
 1. Turn on Diagnostic Logging, restart and load a save.
-2. Check JC2CutContentWorld.log has a `published from the installed game` line for each enabled asset feature, plus `Installed the 3D seagull renderer`, `Installed the Kenwall climate paint` and `Installed the military base heat response`.
+2. Check CutContentWorld.log has a `published from the installed game` line for each enabled asset feature, plus `Installed the 3D seagull renderer`, `Installed the Kenwall climate paint` and `Installed the military base heat response`.
 3. Any `skipped` line should name a loose override from another mod. Share the log if one names anything else.
 
 ## Live Settings
 
-1. Turn on Diagnostic Logging in the Mods menu without restarting. Check JC2CutContentWorld.log gains an `Applied saved settings` line and keeps the startup lines above it.
+1. Turn on Diagnostic Logging in the Mods menu without restarting. Check CutContentWorld.log gains an `Applied saved settings` line and keeps the startup lines above it.
 2. Near a coastal flock, toggle 3D Seagulls in the Mods menu and resume. Check the birds switch between 3D models and sprites at once.
