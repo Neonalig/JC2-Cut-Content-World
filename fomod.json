@@ -1,0 +1,11 @@
+{
+  "package": "JC2CutContentWorld",
+  "category": "World",
+  "description": "Restore cut world content and challenges. Requires a Win32 ASI loader.",
+  "build": {
+    "kind": "cmake",
+    "needs": [
+      "vcpkg"
+    ]
+  }
+}
