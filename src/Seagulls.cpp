@@ -1,5 +1,6 @@
 #include "Seagulls.h"
 #include "RuntimeLog.h"
+#include "Wildlife.h"
 
 #include "JC2GameplayCall.h"
 #include "JC2Handlers.h"
@@ -15,7 +16,7 @@ namespace {
 
 constexpr DWORD base = 0x400000, birdSubmit = 0x6D0BA0;
 constexpr DWORD sites[]{0x600EB7 - base};
-constexpr unsigned birdStride = 0x6C, maxBirds = 128;
+constexpr unsigned birdStride = 0x6C, maxBirds = world::wildlifeMaxBirds;
 constexpr const char* meshes[]{
     "Models\\Animals\\critter_birds\\Seagull_LOD1-Body.rbm",
     "Models\\Animals\\critter_birds\\Seagull_LOD1-Leftwing.rbm",

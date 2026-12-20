@@ -6,6 +6,7 @@
 #include "Seagulls.h"
 #include "KenwallPaint.h"
 #include "HeatResponse.h"
+#include "WildlifeCensus.h"
 #include "RuntimeLog.h"
 
 #include "JC2Window.h"
@@ -46,7 +47,10 @@ jc2::LiveSettings liveSettings{"jc2.cut-content-world"};
 
 bool __cdecl WatchSettings(const MSG* message)
 {
-    if (message || !liveSettings.Changed())
+    if (message)
+        return true;
+    world::TickWildlifeCensus();
+    if (!liveSettings.Changed())
         return true;
     const auto next = RuntimeSettings::Read(settingsFile);
     if (next == applied)
@@ -75,7 +79,6 @@ struct Feature {
 
 constexpr std::array features{
     Feature{L"AirportCrew", "Airport Crew", world::airportBundle, 1, world::HasAirportCrew, world::ComposeAirport},
-    Feature{L"Wildlife", "Wildlife", world::creatureSettings, 1, nullptr, world::ComposeWildlife},
 };
 
 bool Match(const fs::path& file, std::wstring_view name)
@@ -158,6 +161,34 @@ void Prepare(const fs::path& game, const Feature& feature, std::ostream& log, co
         }
         log << feature.label << " skipped. " << error.what() << '\n';
     }
+}
+
+world::WildlifePreset wildlifePreset{};
+world::WildlifeTuning wildlifeTuning{};
+
+world::Bytes ComposeWildlife(const fs::path& archives)
+{
+    return world::ComposeWildlife(archives, wildlifeTuning);
+}
+
+/// Resolves the wildlife preset. Without a saved preset the old Wildlife switch maps to Stock or Lived In.
+void ReadWildlife(const fs::path& ini)
+{
+    using world::WildlifePreset;
+    const auto legacy = GetPrivateProfileIntW(L"World", L"Wildlife", 1, ini.c_str()) ? 2 : 0;
+    wildlifePreset = static_cast<WildlifePreset>(
+        std::clamp<int>(GetPrivateProfileIntW(L"World", L"WildlifePreset", legacy, ini.c_str()), 0, 4));
+    if (wildlifePreset != WildlifePreset::Custom) {
+        wildlifeTuning = world::PresetTuning(wildlifePreset);
+        return;
+    }
+    const auto lived = world::PresetTuning(WildlifePreset::LivedIn);
+    const auto value = [&](const wchar_t* key, int fallback, int low, int high) {
+        return std::clamp<int>(GetPrivateProfileIntW(L"World", key, fallback, ini.c_str()), low, high);
+    };
+    wildlifeTuning = {value(L"WildlifeBirds", lived.birds, 64, world::wildlifeMaxBirds),
+        value(L"WildlifeInsects", lived.insects, 32, 192), value(L"WildlifeSpawnSpeed", lived.spawnSpeed, 0, 720),
+        value(L"WildlifeRange", lived.range, 100, 200)};
 }
 
 bool colonelText{}, roadhogText{};
@@ -303,6 +334,10 @@ void Load(const fs::path& game)
         feature.enabled = GetPrivateProfileIntW(L"World", feature.setting, feature.enabled, ini.c_str()) != 0;
         Prepare(game, feature, log, composedRegistry);
     }
+    ReadWildlife(ini);
+    Prepare(game, {nullptr, "Wildlife", world::creatureSettings, wildlifePreset != world::WildlifePreset::Stock,
+        nullptr, ComposeWildlife}, log);
+    log << world::DescribeWildlife(wildlifePreset, wildlifeTuning) << '\n';
     const bool racer = GetPrivateProfileIntW(L"World", L"DemonicaRacer", 1, ini.c_str()) != 0;
     Feature circuit{nullptr, "Demonica Racer", world::raceBundle, racer, world::HasDemonica, world::ComposeDemonica};
     Prepare(game, circuit, log, composedRegistry);

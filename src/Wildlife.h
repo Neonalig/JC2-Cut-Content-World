@@ -2,14 +2,39 @@
 
 #include "WorldAssets.h"
 
+#include <string>
+
 namespace world {
 
 inline constexpr std::wstring_view creatureSettings = L"creatures.bin";
-inline constexpr int wildlifeBirds = 96, wildlifeInsects = 48, wildlifeScorpions = 4;
+inline constexpr int wildlifeMaxBirds = 320;
 
-/// Raises bird, insect and scorpion counts in creatures.bin and gives each bird type its own flock size,
-/// cruise height and turn rate.
-Bytes TuneWildlife(ByteView creatures);
-Bytes ComposeWildlife(const std::filesystem::path& archives);
+/// Wildlife presets in settings order.
+enum class WildlifePreset { Stock, Quiet, LivedIn, Busy, Custom };
+
+/// The creature limits and ranges a wildlife preset resolves to.
+struct WildlifeTuning {
+    int birds{}, insects{};
+    /// Camera speed in km/h at which new birds and insects stop appearing. 0 keeps the stock roll.
+    int spawnSpeed{};
+    /// Bird, insect and fish ranges in percent of stock.
+    int range{};
+
+    int Scorpions() const;
+    int Fish() const;
+};
+
+/// Values of the Stock, Quiet, Lived In and Busy presets.
+WildlifeTuning PresetTuning(WildlifePreset preset);
+const char* PresetName(WildlifePreset preset);
+
+/// Applies a non-stock tuning to creatures.bin.
+/// <remarks>Every non-stock tuning also widens the bird height bands, lets insects into every climate but
+/// arctic and onto higher ground, adds the two unused insect sprites and shortens the scorpion spawn interval.</remarks>
+Bytes TuneWildlife(ByteView creatures, const WildlifeTuning& tuning);
+Bytes ComposeWildlife(const std::filesystem::path& archives, const WildlifeTuning& tuning);
+
+/// Describes the composed limits, ranges and floors for the log.
+std::string DescribeWildlife(WildlifePreset preset, const WildlifeTuning& tuning);
 
 }

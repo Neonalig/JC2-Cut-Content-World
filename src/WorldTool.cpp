@@ -78,10 +78,18 @@ int wmain(int argc, const wchar_t* const* argv)
         else if (command == L"challenges")
             WriteChallenges(input, output, true);
         else if (command == L"wildlife") {
-            const auto data = world::ComposeWildlife(input);
-            Check(world::tree::Serialize(world::tree::Parse(data)) == data, "Wildlife did not round-trip");
+            const auto preset = world::WildlifePreset::LivedIn;
+            const auto tuning = world::PresetTuning(preset);
+            const auto data = world::ComposeWildlife(input, tuning);
+            auto nodes = world::tree::Parse(data);
+            Check(world::tree::Serialize(nodes) == data, "Wildlife did not round-trip");
+            auto& insects = nodes.at(0).Find(0xCFEF8DE2)->child.at(0);
+            Check(insects.Integer(0xD7F292C6) == tuning.insects && insects.Children()->size() == 5,
+                "Wildlife insect types");
+            for (const auto& entry : *nodes.at(0).Find(0xF7E18108)->child.at(0).Children())
+                Check(entry.child.at(0).Floats(0x865A6AB7).at(0) > 99, "Wildlife bird spawn rate");
             world::WriteFile(output, data);
-            std::cout << "Composed creatures.bin with " << world::wildlifeBirds << " birds.\n";
+            std::cout << world::DescribeWildlife(preset, tuning) << '\n';
         }
         else {
             std::cerr << "Unrecognized WorldTool command.\n";

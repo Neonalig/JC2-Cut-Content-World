@@ -47,6 +47,13 @@ struct Node {
     /// Reads a float, vector or matrix value. Transforms hold three rows and a translation.
     std::vector<float> Floats(std::uint32_t key) const;
     void SetFloats(std::uint32_t key, const std::vector<float>& value);
+    /// Sets a float, adding it to the first hashed value section in key order when absent.
+    void PutFloat(std::uint32_t key, float value);
+    /// Sets an integer, adding it to the first hashed value section in key order when absent.
+    void PutInteger(std::uint32_t key, std::int32_t value);
+    /// Adds a child to the first hashed child section in key order.
+    /// <remarks>The key must not already name a child.</remarks>
+    Node& AddChild(std::uint32_t key, Node child);
 };
 
 /// Parses a file made of consecutive top-level nodes.

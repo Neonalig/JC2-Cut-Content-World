@@ -11,7 +11,18 @@ Challenge 32 adds a start flag and map icon at the original mission restart posi
 
 Roadhog Race adds a retail-style challenge, cch76, on the Bandar Selekeh circuit. It is composed from the Pulau Kait Speedrun (Challenge 48): a tyre stack and flag start beside a parked sports car, 19 rings with GPS arrows, the stock challenge timer and a mission record for the best time. Driving through the first ring starts the race and plays Demonica's introduction through the game's dialogue system, which shows its subtitle. Finishing plays her win line and failing plays a taunt.
 
-Wildlife raises the creature limits in creatures.bin: 96 birds instead of 64, 48 insects instead of 32 and 4 scorpions instead of 2. Each bird type gets its own flock size, cruise height, speed and turn rate. The retail archives hold no other animal models, so no new species are added.
+Wildlife composes creatures.bin from a preset: Stock, Quiet, Lived In (default), Busy or Custom. The game has four creature kinds: five bird sprites (gulls, three small birds and a soaring bird), insect sprites, three 3D fish and a 3D scorpion. There are no mammal or bat models and no time-of-day rules, so birds and insects fly day and night.
+
+| Preset | Birds | Insects | Fish | Scorpions | Spawn Speed | Range |
+| --- | --- | --- | --- | --- | --- | --- |
+| Stock | 64 | 32 | 128 | 2 | about 22 km/h | 100% |
+| Quiet | 96 | 48 | 128 | 4 | 140 km/h | 100% |
+| Lived In | 160 | 96 | 160 | 6 | 360 km/h | 130% |
+| Busy | 256 | 160 | 256 | 10 | 720 km/h | 160% |
+
+Stock wildlife reads as rare for three reasons. The bird and insect spawn rate is missing from the retail file, so new creatures stop appearing once the camera moves over 0.1 m a frame, about 22 km/h at 60 fps: none appear while driving, flying or gliding. Birds live only within 120 m of the camera, 240 m for the soaring bird, and insects within 12-18 m. Each spawn picks a random point on that sphere and keeps it only inside the type's height band, as little as 5-20 m above ground, so most attempts fail.
+
+Spawn Speed sets the camera speed at which new birds and insects stop appearing, with fewer the closer you get to it. Range scales the bird, insect and fish distances. Every preset but Stock also applies floors: wider bird height bands, insects in every climate but arctic and up to 1000 m above the sea, the two unused insect sprites (a crane fly and a brimstone butterfly) and a scorpion every 20 s instead of 60 s. Gulls stay below 250 m above the sea, along coasts, rivers and lowland. Scorpions stay in the desert. With Diagnostic Logging on, JC2CutContentWorld.log records what the preset resolves to and a census of nearby creatures every minute.
 
 Colonel Merdeka restores the original name of Colonel Relutzu, preserved in Colonel Lee's biography. The option changes three text fields for the same colonel.
 

@@ -1,6 +1,6 @@
 # Cut Content World
 
-Requires Asset Composition 0.13.0 or later. Enable the ZIP in Vortex and deploy. Configure world features in the in-game Mods menu. 3D Seagulls, Base Response Radius and Diagnostic Logging apply without a restart. Airport Crew, Demonica Racer, Challenge 32, Roadhog Race, Wildlife and Colonel Merdeka need a restart. The mod generates the stock spawn registry and world changes from the installed game. Compatible loose spawn registries are composed from the installed file at startup.
+Requires Asset Composition 0.16.0 or later. Enable the ZIP in Vortex and deploy. Configure world features in the in-game Mods menu. 3D Seagulls, Base Response Radius and Diagnostic Logging apply without a restart. Airport Crew, Demonica Racer, Challenge 32, Roadhog Race, the Wildlife settings and Colonel Merdeka need a restart. The mod generates the stock spawn registry and world changes from the installed game. Compatible loose spawn registries are composed from the installed file at startup.
 
 ## Playtest
 
@@ -24,7 +24,17 @@ Back up your save first. The race adds a mission record, so the challenge total 
 
 **3D Seagulls** requires Asset Composition. Watch a coastal flock from within 90 metres. Check that the body and both wings follow the same bird through turns, and watch the transition to distant sprites. Enhanced Edition's wildlife settings apply normally.
 
-**Wildlife** needs a restart. Check JC2CutContentWorld.log for `Wildlife published from the installed game`. Watch the coast and open country for larger, more varied flocks: gulls low over water, soaring birds high up and small birds close to the ground. Check insects near water and scorpions in the desert. A loose creatures.bin, such as Enhanced Edition's More Wildlife, takes priority and the log reports the skip. Watch the frame rate near large flocks.
+**Wildlife** needs a restart. The default preset is Lived In. Turn on Diagnostic Logging and check JC2CutContentWorld.log for `Wildlife published from the installed game` and the `Wildlife preset Lived In` line listing counts, speed and ranges. A census line follows every minute while a save is loaded: it gives your position, climate zone, live birds and insects with those near you, fish and scorpions. Share a few census lines from each place below.
+
+1. **Beach.** Stand on a beach or a river bank in the daytime. Within a minute, check gulls fly low over the shore and water and the census shows gulls within 100 m. Drive along the coast road at 80-100 km/h and check new gulls keep appearing ahead.
+2. **Jungle.** Walk into the jungle. Check small birds flit near the canopy, butterflies and dragonflies hover near plants, and the census shows insects within 30 m. Look for the new crane fly and yellow brimstone butterfly.
+3. **Town.** Stand in a village or Panau City street. Check birds pass overhead and the census never reads zero birds within 100 m after a minute.
+4. **Mountains and desert.** Check soaring birds circle high over hills and desert. In the desert, check scorpions appear near you within a minute or two.
+5. **Night.** Wait until night and repeat one spot. Birds and insects keep flying; the game has no night creatures of its own.
+6. **Travel.** Fly a plane or helicopter low over jungle at 200 km/h. Check birds still show up below and beside you.
+7. **Frame rate.** Compare the frame rate at a busy beach with Lived In and Busy. Switch to Quiet if Busy costs too much.
+
+A loose creatures.bin, such as Enhanced Edition's More Wildlife, takes priority and the log reports the skip.
 
 **Colonel Ken Merdeka** is the original name of Colonel Relutzu, still referenced in Colonel Lee's PDA entry. The option uses it in the English PDA title, biography, and assassination notification. Check the colonel at Pulau Ombak Ribut. This option skips the patch when another loose localization override is installed.
 

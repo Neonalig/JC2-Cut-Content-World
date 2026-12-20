@@ -1,6 +1,7 @@
 #include "PropertyTree.h"
 #include "Formats.h"
 
+#include <algorithm>
 #include <bit>
 #include <cstring>
 #include <limits>
@@ -226,6 +227,51 @@ void Node::SetFloats(std::uint32_t key, const std::vector<float>& value)
     Require(entry && entry->child.empty() && entry->value.size() == value.size() * 4 &&
         (entry->type == 2 || (entry->type >= 4 && entry->type <= 8)), "Missing or mistyped float property");
     std::memcpy(entry->value.data(), value.data(), entry->value.size());
+}
+
+namespace {
+
+Entry& Insert(std::vector<Entry>& entries, std::uint32_t key)
+{
+    const auto at = std::ranges::find_if(entries, [key](const Entry& entry) { return entry.key > key; });
+    auto& entry = *entries.insert(at, Entry{});
+    entry.key = key;
+    return entry;
+}
+
+void Put(Node& node, std::uint32_t key, std::uint8_t type, const void* value)
+{
+    auto* entry = node.Find(key);
+    if (!entry) {
+        const auto section = std::ranges::find(node.sections, std::uint16_t{5}, &Section::kind);
+        Require(section != node.sections.end(), "Missing a property value section");
+        entry = &Insert(section->entries, key);
+        entry->type = type;
+        entry->value.resize(4);
+    }
+    Require(entry->child.empty() && entry->type == type && entry->value.size() == 4, "Mistyped property");
+    std::memcpy(entry->value.data(), value, 4);
+}
+
+}
+
+void Node::PutFloat(std::uint32_t key, float value)
+{
+    Put(*this, key, 2, &value);
+}
+
+void Node::PutInteger(std::uint32_t key, std::int32_t value)
+{
+    Put(*this, key, 1, &value);
+}
+
+Node& Node::AddChild(std::uint32_t key, Node child)
+{
+    auto* children = Children();
+    Require(children && !Find(key), "Cannot add the property child");
+    auto& entry = Insert(*children, key);
+    entry.child.push_back(std::move(child));
+    return entry.child.front();
 }
 
 std::vector<Node> Parse(ByteView data)

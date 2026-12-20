@@ -73,6 +73,27 @@ void Trees()
     Check(threw, "Truncated tree must fail");
 }
 
+void Inserts()
+{
+    using namespace world::tree;
+    Node object;
+    auto& values = object.sections.emplace_back();
+    values.kind = 5;
+    values.entries = {{.key = 0x10, .type = 1, .value = {1, 0, 0, 0}}, {.key = 0x30, .type = 2, .value = {0, 0, 0, 0}}};
+    object.PutFloat(0x20, 2.5f);
+    object.PutInteger(0x10, 7);
+    Node top;
+    top.sections.emplace_back().kind = 4;
+    top.AddChild(0x40, object);
+    top.AddChild(0x05, object);
+    auto edited = Parse(Serialize({top}));
+    auto& children = *edited[0].Children();
+    const auto& copy = children.at(1).child.at(0);
+    Check(children.size() == 2 && children[0].key == 0x05 && children[1].key == 0x40, "Children stay in key order");
+    Check(copy.sections.at(0).entries.size() == 3 && copy.sections[0].entries[1].key == 0x20, "Values stay in key order");
+    Check(copy.Floats(0x20).at(0) == 2.5f && copy.Integer(0x10) == 7, "Inserted and replaced values");
+}
+
 void Layout()
 {
     world::Circuit circuit{};
@@ -110,6 +131,7 @@ int main()
     try {
         Hashes();
         Trees();
+        Inserts();
         Layout();
         Title();
     } catch (const std::exception& error) {

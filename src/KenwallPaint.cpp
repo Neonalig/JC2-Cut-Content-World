@@ -23,7 +23,6 @@ constexpr unsigned maxLogLines = 200;
 
 using LoadModel = bool(__thiscall*)(void*, BYTE*, void*, void*, void*, void*, int);
 using AssignString = void*(__thiscall*)(void*, const char*);
-using ClimateAt = BYTE(__thiscall*)(const BYTE*, const float*);
 
 BYTE* image;
 std::atomic<bool> active;
@@ -64,15 +63,8 @@ world::Climate PlayerClimate()
     float position[3];
     if (!world::PlayerPosition(image, position))
         return world::Climate::Other;
-    __try {
-        const auto* climate = *At<const BYTE* const*>(0x1381AF8);
-        if (!climate)
-            return world::Climate::Other;
-        const auto zone = (At<ClimateAt>(0xA5EB50)(climate, position) >> 3) & 7;
-        return zone <= 3 ? static_cast<world::Climate>(zone) : world::Climate::Other;
-    } __except (GetExceptionCode() == EXCEPTION_ACCESS_VIOLATION ? EXCEPTION_EXECUTE_HANDLER : EXCEPTION_CONTINUE_SEARCH) {
-        return world::Climate::Other;
-    }
+    const auto zone = world::ClimateZone(image, position);
+    return zone >= 0 && zone <= 3 ? static_cast<world::Climate>(zone) : world::Climate::Other;
 }
 
 unsigned Roll()
