@@ -50,7 +50,7 @@ void WriteChallenges(const std::filesystem::path& archives, const std::filesyste
 int wmain(int argc, const wchar_t* const* argv)
 {
     if (argc != 4) {
-        std::cerr << "Use WorldTool <stock-registry|patch-registry|airport|demonica|colonel|challenge32|roadhog|challenges|wildlife> <input> <output>.\n";
+        std::cerr << "Use WorldTool <stock-registry|patch-registry|airport|demonica|colonel|challenge32|roadhog|challenges|wildlife|wildlife-over> <input> <output>.\n";
         return 2;
     }
     const std::wstring_view command = argv[1];
@@ -88,8 +88,20 @@ int wmain(int argc, const wchar_t* const* argv)
                 "Wildlife insect types");
             for (const auto& entry : *nodes.at(0).Find(0xF7E18108)->child.at(0).Children())
                 Check(entry.child.at(0).Floats(0x865A6AB7).at(0) > 99, "Wildlife bird spawn rate");
+            nodes.at(0).Find(0xF7E18108)->child.at(0).SetInteger(0xD7F292C6, 300);
+            const auto over = world::TuneWildlife(world::tree::Serialize(nodes), tuning);
+            Check(world::tree::Parse(over).at(0).Find(0xF7E18108)->child.at(0).Integer(0xD7F292C6) == 300 &&
+                world::DescribeLimits(over) == "300 birds, 96 insects, 160 fish, 6 scorpions",
+                "Wildlife over an override keeps its higher limits");
             world::WriteFile(output, data);
             std::cout << world::DescribeWildlife(preset, tuning) << '\n';
+        }
+        else if (command == L"wildlife-over") {
+            const auto tuning = world::PresetTuning(world::WildlifePreset::LivedIn);
+            const auto base = world::ReadFile(input);
+            const auto data = world::TuneWildlife(base, tuning);
+            world::WriteFile(output, data);
+            std::cout << world::DescribeLimits(base) << " -> " << world::DescribeLimits(data) << '\n';
         }
         else {
             std::cerr << "Unrecognized WorldTool command.\n";

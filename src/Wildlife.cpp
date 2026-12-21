@@ -71,6 +71,18 @@ float Scaled(float value, int percent)
     return value * static_cast<float>(percent) / 100;
 }
 
+/// Raises a group's creature limit to at least limit, keeping a higher limit from the base file.
+void Raise(tree::Node& group, int limit)
+{
+    group.SetInteger(limitKey, std::max(group.Integer(limitKey), limit));
+}
+
+/// Raises a type's range to at least range, keeping a longer range from the base file.
+void Widen(tree::Node& type, std::uint32_t key, float range)
+{
+    type.SetFloats(key, {std::max(type.Floats(key).at(0), range)});
+}
+
 void SetZones(tree::Node& insect)
 {
     for (std::size_t slot = 0; slot < std::size(insectZones); ++slot)
@@ -112,10 +124,10 @@ Bytes TuneWildlife(ByteView creatures, const WildlifeTuning& tuning)
     const auto rate = static_cast<float>(tuning.spawnSpeed) / 3.6f;
 
     auto& flock = Group(root, birds);
-    flock.SetInteger(limitKey, tuning.birds);
+    Raise(flock, tuning.birds);
     for (const auto& band : birdBands) {
         auto& bird = Group(flock, band.type);
-        bird.SetFloats(rangeKey, {Scaled(band.range, tuning.range)});
+        Widen(bird, rangeKey, Scaled(band.range, tuning.range));
         bird.SetFloats(minHeightKey, {band.minHeight});
         bird.SetFloats(maxHeightKey, {band.maxHeight});
         bird.SetFloats(minAltitudeKey, {0});
@@ -125,8 +137,10 @@ Bytes TuneWildlife(ByteView creatures, const WildlifeTuning& tuning)
     }
 
     auto& swarm = Group(root, insects);
-    swarm.SetInteger(limitKey, tuning.insects);
+    Raise(swarm, tuning.insects);
     for (const auto& added : addedInsects) {
+        if (swarm.Find(tree::Hash(added.name)))
+            continue;
         auto copy = Group(swarm, added.source);
         copy.SetInteger(spriteKey, added.sprite);
         swarm.AddChild(tree::Hash(added.name), std::move(copy));
@@ -138,7 +152,7 @@ Bytes TuneWildlife(ByteView creatures, const WildlifeTuning& tuning)
         const auto type = source == std::end(addedInsects) ? entry.key : source->source;
         const auto stock = std::ranges::find(insectTypes, type, &InsectType::type);
         Require(stock != std::end(insectTypes), "Unrecognized creatures.bin insect type");
-        insect.SetFloats(rangeKey, {Scaled(stock->range, tuning.range)});
+        Widen(insect, rangeKey, Scaled(stock->range, tuning.range));
         insect.SetFloats(minHeightKey, {insectMinHeight});
         insect.SetFloats(maxHeightKey, {insectMaxHeight});
         insect.SetFloats(maxAltitudeKey, {insectMaxAltitude});
@@ -148,17 +162,28 @@ Bytes TuneWildlife(ByteView creatures, const WildlifeTuning& tuning)
     }
 
     auto& school = Group(root, fish);
-    school.SetInteger(limitKey, tuning.Fish());
+    Raise(school, tuning.Fish());
     for (auto& entry : *school.Children()) {
         auto& type = entry.child.front();
         type.SetFloats(fishRangeKey, {Scaled(type.Floats(fishRangeKey).at(0), tuning.range)});
     }
 
     auto& nest = Group(root, scorpions);
-    nest.SetInteger(limitKey, tuning.Scorpions());
+    Raise(nest, tuning.Scorpions());
     for (auto& entry : *nest.Children())
         entry.child.front().SetInteger(scorpionIntervalKey, scorpionInterval);
     return tree::Serialize(nodes);
+}
+
+std::string DescribeLimits(ByteView creatures)
+{
+    auto nodes = tree::Parse(creatures);
+    auto& root = nodes.at(0);
+    char line[160];
+    std::snprintf(line, sizeof(line), "%d birds, %d insects, %d fish, %d scorpions",
+        Group(root, birds).Integer(limitKey), Group(root, insects).Integer(limitKey), Group(root, fish).Integer(limitKey),
+        Group(root, scorpions).Integer(limitKey));
+    return line;
 }
 
 Bytes ComposeWildlife(const std::filesystem::path& archives, const WildlifeTuning& tuning)

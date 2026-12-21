@@ -29,10 +29,13 @@ WildlifeTuning PresetTuning(WildlifePreset preset);
 const char* PresetName(WildlifePreset preset);
 
 /// Applies a non-stock tuning to creatures.bin.
-/// <remarks>Every non-stock tuning also widens the bird height bands, lets insects into every climate but
+/// <remarks>Limits and ranges already higher in the base file are kept. Every non-stock tuning also widens the bird height bands, lets insects into every climate but
 /// arctic and onto higher ground, adds the two unused insect sprites and shortens the scorpion spawn interval.</remarks>
 Bytes TuneWildlife(ByteView creatures, const WildlifeTuning& tuning);
 Bytes ComposeWildlife(const std::filesystem::path& archives, const WildlifeTuning& tuning);
+
+/// Describes the creature limits of a creatures.bin for the log, as "N birds, N insects, N fish, N scorpions".
+std::string DescribeLimits(ByteView creatures);
 
 /// Describes the composed limits, ranges and floors for the log.
 std::string DescribeWildlife(WildlifePreset preset, const WildlifeTuning& tuning);

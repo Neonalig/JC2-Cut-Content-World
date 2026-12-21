@@ -75,6 +75,10 @@ struct Feature {
     int enabled;
     bool (*validate)(world::ByteView);
     world::Bytes (*compose)(const fs::path&);
+    /// Composes over another mod's loose override of the asset. Without it the override takes priority.
+    world::Bytes (*composeOver)(world::ByteView) = nullptr;
+    /// Summarises an asset for the log line written when composing over an override.
+    std::string (*describe)(world::ByteView) = nullptr;
 };
 
 constexpr std::array features{
@@ -105,6 +109,7 @@ void Prepare(const fs::path& game, const Feature& feature, std::ostream& log, co
     const auto dropzone = game / L"dropzone";
     const auto generated = dropzone / generatedFolder;
     const auto output = generated / feature.asset;
+    const auto composedLoose = game / L"AssetComposition" / L"generated-loose" / L"world" / feature.asset;
     const auto staging = game / (L"CutContentWorld-" + std::wstring(feature.asset) + L"-" +
         std::to_wstring(GetCurrentProcessId()) + L".tmp");
     try {
@@ -112,12 +117,15 @@ void Prepare(const fs::path& game, const Feature& feature, std::ostream& log, co
         CheckPath(generated);
         CheckPath(output);
         CheckPath(staging);
+        CheckPath(composedLoose.parent_path());
+        CheckPath(composedLoose);
+        RemoveGenerated(composedLoose);
         if (!feature.enabled) {
             RemoveGenerated(output);
             log << feature.label << " is disabled.\n";
             return;
         }
-        fs::path registry;
+        fs::path registry, loose;
         if (fs::is_directory(dropzone)) {
             for (auto it = fs::recursive_directory_iterator(dropzone); it != fs::recursive_directory_iterator(); ++it) {
                 if (it.depth() == 0 && Match(it->path(), generatedFolder)) {
@@ -126,14 +134,35 @@ void Prepare(const fs::path& game, const Feature& feature, std::ostream& log, co
                 }
                 if (!it->is_regular_file())
                     continue;
-                if (Match(it->path(), feature.asset))
-                    throw std::runtime_error("An existing loose override takes priority");
+                if (Match(it->path(), feature.asset)) {
+                    if (!feature.composeOver)
+                        throw std::runtime_error("An existing loose override takes priority");
+                    if (!loose.empty())
+                        throw std::runtime_error("Multiple loose overrides are installed");
+                    loose = it->path();
+                    continue;
+                }
                 if (feature.validate && Match(it->path(), world::spawnRegistry)) {
                     if (!registry.empty())
                         throw std::runtime_error("Multiple spawn settings overrides are installed");
                     registry = it->path();
                 }
             }
+        }
+        if (!loose.empty()) {
+            RemoveGenerated(output);
+            CheckPath(loose);
+            const auto base = world::ReadFile(loose);
+            const auto data = feature.composeOver(base);
+            fs::create_directories(composedLoose.parent_path());
+            world::WriteFile(composedLoose, data);
+            if (!jc2::RedirectLooseAsset(loose, composedLoose))
+                throw std::runtime_error("Could not register the composed asset");
+            log << feature.label << " composed over the loose override " << fs::relative(loose, game).string() << ".\n";
+            if (feature.describe)
+                log << feature.label << " limits: " << feature.describe(base) << " in the override, " <<
+                    feature.describe(data) << " composed.\n";
+            return;
         }
         const auto archives = game / L"archives_win32";
         if (feature.validate) {
@@ -156,6 +185,7 @@ void Prepare(const fs::path& game, const Feature& feature, std::ostream& log, co
             CheckPath(generated);
             RemoveGenerated(output);
             RemoveGenerated(staging);
+            RemoveGenerated(composedLoose);
         } catch (const std::exception& cleanup) {
             log << cleanup.what() << '\n';
         }
@@ -169,6 +199,11 @@ world::WildlifeTuning wildlifeTuning{};
 world::Bytes ComposeWildlife(const fs::path& archives)
 {
     return world::ComposeWildlife(archives, wildlifeTuning);
+}
+
+world::Bytes ComposeWildlifeOver(world::ByteView creatures)
+{
+    return world::TuneWildlife(creatures, wildlifeTuning);
 }
 
 /// Resolves the wildlife preset. Without a saved preset the old Wildlife switch maps to Stock or Lived In.
@@ -336,7 +371,7 @@ void Load(const fs::path& game)
     }
     ReadWildlife(ini);
     Prepare(game, {nullptr, "Wildlife", world::creatureSettings, wildlifePreset != world::WildlifePreset::Stock,
-        nullptr, ComposeWildlife}, log);
+        nullptr, ComposeWildlife, ComposeWildlifeOver, world::DescribeLimits}, log);
     log << world::DescribeWildlife(wildlifePreset, wildlifeTuning) << '\n';
     const bool racer = GetPrivateProfileIntW(L"World", L"DemonicaRacer", 1, ini.c_str()) != 0;
     Feature circuit{nullptr, "Demonica Racer", world::raceBundle, racer, world::HasDemonica, world::ComposeDemonica};

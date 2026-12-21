@@ -11,7 +11,7 @@ Challenge 32 adds a start flag and map icon at the original mission restart posi
 
 Roadhog Race adds a retail-style challenge, cch76, on the Bandar Selekeh circuit. It is composed from the Pulau Kait Speedrun (Challenge 48): a tyre stack and flag start beside a parked sports car, 19 rings with GPS arrows, the stock challenge timer and a mission record for the best time. Driving through the first ring starts the race and plays Demonica's introduction through the game's dialogue system, which shows its subtitle. Finishing plays her win line and failing plays a taunt.
 
-Wildlife composes creatures.bin from a preset: Stock, Quiet, Lived In (default), Busy or Custom. The game has four creature kinds: five bird sprites (gulls, three small birds and a soaring bird), insect sprites, three 3D fish and a 3D scorpion. There are no mammal or bat models and no time-of-day rules, so birds and insects fly day and night.
+Wildlife composes creatures.bin from a preset, over another mod's loose creatures.bin when one is installed, keeping its higher limits and ranges: Stock, Quiet, Lived In (default), Busy or Custom. The game has four creature kinds: five bird sprites (gulls, three small birds and a soaring bird), insect sprites, three 3D fish and a 3D scorpion. There are no mammal or bat models and no time-of-day rules, so birds and insects fly day and night.
 
 | Preset | Birds | Insects | Fish | Scorpions | Spawn Speed | Range |
 | --- | --- | --- | --- | --- | --- | --- |

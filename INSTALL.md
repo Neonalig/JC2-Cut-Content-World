@@ -34,7 +34,7 @@ Back up your save first. The race adds a mission record, so the challenge total 
 6. **Travel.** Fly a plane or helicopter low over jungle at 200 km/h. Check birds still show up below and beside you.
 7. **Frame rate.** Compare the frame rate at a busy beach with Lived In and Busy. Switch to Quiet if Busy costs too much.
 
-A loose creatures.bin, such as Enhanced Edition's More Wildlife, takes priority and the log reports the skip.
+A loose creatures.bin, such as Enhanced Edition's More Wildlife, is the base the preset composes over: higher limits and ranges in it are kept. The log should show `Wildlife composed over the loose override dropzone\creatures.bin.` and `Wildlife limits: 75 birds, 50 insects, 100 fish, 1 scorpions in the override, 160 birds, 96 insects, 160 fish, 6 scorpions composed.` for Lived In over More Wildlife, and the census should count 160 bird slots. Drive through jungle and along a coast at 60-100 km/h: birds should keep appearing ahead while you drive. In the desert, look for scorpions on the ground.
 
 **Colonel Ken Merdeka** is the original name of Colonel Relutzu, still referenced in Colonel Lee's PDA entry. The option uses it in the English PDA title, biography, and assassination notification. Check the colonel at Pulau Ombak Ribut. This option skips the patch when another loose localization override is installed.
 
