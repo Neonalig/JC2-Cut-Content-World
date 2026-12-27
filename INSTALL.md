@@ -1,6 +1,6 @@
 # Cut Content World
 
-Requires Asset Composition 0.16.0 or later. Enable the ZIP in Vortex and deploy. Configure world features in the in-game Mods menu. 3D Seagulls, Base Response Radius and Diagnostic Logging apply without a restart. Airport Crew, Demonica Racer, Challenge 32, Roadhog Race, the Wildlife settings and Colonel Merdeka need a restart. The mod generates the stock spawn registry and world changes from the installed game. Compatible loose spawn registries are composed from the installed file at startup.
+Requires [Asset Composition](https://github.com/Neonalig/JC2-Asset-Composition). Enable the ZIP in Vortex and deploy. Configure world features in the in-game Mods menu. 3D Seagulls, Base Response Radius and Diagnostic Logging apply without a restart. Airport Crew, Demonica Racer, Challenge 32, Roadhog Race, the Wildlife settings and Colonel Merdeka need a restart. The mod generates the stock spawn registry and world changes from the installed game. Compatible loose spawn registries are composed from the installed file at startup.
 
 ## Playtest
 
@@ -22,7 +22,7 @@ Back up your save first. The race adds a mission record, so the challenge total 
 
 **Challenge 32** adds a start flag near **23995, 13474** in the mountains. The retail mission registry links the race to **Rocket Science** at Gunung Gila Pangkat Facility. Complete that stronghold if the flag stays locked. Check the flag, mission start, first gate, restart and completion. The challenge uses the original title, 19 checkpoints and reward settings. The option skips installation when a loose world, map icon or Challenge 32 start override is present.
 
-**3D Seagulls** requires Asset Composition. Watch a coastal flock from within 90 metres. Check that the body and both wings follow the same bird through turns, and watch the transition to distant sprites. Enhanced Edition's wildlife settings apply normally.
+**3D Seagulls** requires Asset Composition. Watch a coastal flock from within 90 metres. Check that the body and both wings follow the same bird through turns, and watch the transition to distant sprites. [Enhanced Edition](https://github.com/Neonalig/JC2-Enhanced-Edition-FOMOD)'s wildlife settings apply normally.
 
 **Wildlife** needs a restart. The default preset is Lived In. Turn on Diagnostic Logging and check CutContentWorld.log for `Wildlife published from the installed game` and the `Wildlife preset Lived In` line listing counts, speed and ranges. A census line follows every minute while a save is loaded: it gives your position, climate zone, live birds and insects with those near you, fish and scorpions. Share a few census lines from each place below.
 
@@ -38,7 +38,7 @@ A loose creatures.bin, such as Enhanced Edition's More Wildlife, is the base the
 
 **Colonel Ken Merdeka** is the original name of Colonel Relutzu, still referenced in Colonel Lee's PDA entry. The option uses it in the English PDA title, biography, and assassination notification. Check the colonel at Pulau Ombak Ribut. This option skips the patch when another loose localization override is installed.
 
-**Kenwall Climate Paint** needs Cut Content Vehicles with Kenwall Paint set to Dynamic Paint. Turn on Diagnostic Logging. Find Kenwall fire trucks in the snowy mountains, the desert and the jungle. Snow trucks should be mostly grey, desert trucks mostly yellow, and jungle trucks either. Share the Kenwall lines from CutContentWorld.log, including any line saying the climate paint was skipped.
+**Kenwall Climate Paint** needs [Cut Content Vehicles](https://github.com/Neonalig/JC2-Cut-Content-Vehicles) with Kenwall Paint set to Dynamic Paint. Turn on Diagnostic Logging. Find Kenwall fire trucks in the snowy mountains, the desert and the jungle. Snow trucks should be mostly grey, desert trucks mostly yellow, and jungle trucks either. Share the Kenwall lines from CutContentWorld.log, including any line saying the climate paint was skipped.
 
 **Military Base Response** needs Panau Police and Cut Content Vehicles with Police Response set to Military Near Bases. Base Response Radius shows in the Mods menu only while the Panau Police heatspawn.bin is deployed. Turn on Diagnostic Logging.
 
